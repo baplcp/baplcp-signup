@@ -119,9 +119,18 @@ export function useActivityMemberLists({ activityData, activityType, resolvedDat
   const cancelledMemberList = computed(() => {
     const members = []
 
+    // 取消後重新報名會產生新的報名列，舊的取消列仍在；
+    // 同一人目前已在名單上時不再列入已取消，多次取消也只留最近一筆。
+    const activeUserIds = new Set(registrations.value.filter(reg => !reg.cancelled_at && reg.is_self_registration).map(reg => reg.user_id))
+    const latestCancelledByUser = new Map()
     cancelledRegistrations.value.forEach(reg => {
-      if (reg.is_self_registration) members.push(cancelledSelfEntry(reg))
+      if (!reg.is_self_registration) return
+      if (!reg.user_id) return members.push(cancelledSelfEntry(reg))
+      if (activeUserIds.has(reg.user_id)) return
+      const latest = latestCancelledByUser.get(reg.user_id)
+      if (!latest || new Date(reg.cancelled_at) > new Date(latest.cancelled_at)) latestCancelledByUser.set(reg.user_id, reg)
     })
+    latestCancelledByUser.forEach(reg => members.push(cancelledSelfEntry(reg)))
     ;[...registrations.value, ...seasonRegistrations.value].forEach(reg => {
       ;(reg.guests || [])
         .filter(guest => guest.cancelled_at)
