@@ -1,7 +1,7 @@
 <script setup>
 import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 import UiChoiceCard from '~/components/ui/UiChoiceCard.vue'
-import CreateActivityTimeSelect from './CreateActivityTimeSelect.vue'
+import UiTimeSelect from '~/components/ui/UiTimeSelect.vue'
 
 const props = defineProps({
   form: {
@@ -52,17 +52,13 @@ const props = defineProps({
     type: Array,
     required: true,
   },
-  timeOptions: {
-    type: Array,
-    required: true,
-  },
   isError: {
     type: Function,
     required: true,
   },
 })
 
-const emit = defineEmits(['clear-error', 'open-calendar', 'open-time-picker', 'set-choice', 'toggle-season', 'toggle-late-season'])
+const emit = defineEmits(['clear-error', 'open-calendar', 'set-choice', 'toggle-season', 'toggle-late-season'])
 
 function isChoiceActive(field, value) {
   return props.form[field] === value
@@ -77,19 +73,19 @@ function openSeasonCloseCalendar() {
   emit('open-calendar', 'season-close')
 }
 
-function openSeasonCloseTimePicker() {
-  emit('set-choice', 'seasonDeadlineType', 'custom')
-  emit('open-time-picker', 'seasonCloseTime')
-}
-
 function openLateSeasonCloseCalendar() {
   emit('set-choice', 'seasonLateDeadlineType', 'custom')
   emit('open-calendar', 'season-late-close')
 }
 
-function openLateSeasonCloseTimePicker() {
+function confirmSeasonCloseTime() {
+  emit('set-choice', 'seasonDeadlineType', 'custom')
+  emit('clear-error', 'seasonCloseTime')
+}
+
+function confirmLateSeasonCloseTime() {
   emit('set-choice', 'seasonLateDeadlineType', 'custom')
-  emit('open-time-picker', 'seasonLateCloseTime')
+  emit('clear-error', 'seasonLateCloseTime')
 }
 </script>
 
@@ -198,15 +194,14 @@ function openLateSeasonCloseTimePicker() {
           </button>
           <input v-model="form.seasonOpenDate" name="seasonOpenDate" type="hidden" />
           <span class="inline-text">的</span>
-          <CreateActivityTimeSelect
+          <UiTimeSelect
             id="season-open-time"
             v-model="form.seasonOpenTime"
             name="seasonOpenTime"
+            label="季打開放時間"
             placeholder="幾點"
-            :options="timeOptions"
-            :has-error="isError('seasonOpenTime')"
-            @open="emit('open-time-picker', 'seasonOpenTime')"
-            @clear-error="emit('clear-error', 'seasonOpenTime')"
+            :invalid="isError('seasonOpenTime')"
+            @confirm="emit('clear-error', 'seasonOpenTime')"
           />
         </div>
       </div>
@@ -239,15 +234,14 @@ function openLateSeasonCloseTimePicker() {
               </button>
               <input v-model="form.seasonCloseDate" name="seasonCloseDate" type="hidden" />
               <span>的</span>
-              <CreateActivityTimeSelect
+              <UiTimeSelect
                 id="season-close-time"
                 v-model="form.seasonCloseTime"
                 name="seasonCloseTime"
+                label="季打截止時間"
                 placeholder="幾點"
-                :options="timeOptions"
-                :has-error="isError('seasonCloseTime')"
-                @open="openSeasonCloseTimePicker"
-                @clear-error="emit('clear-error', 'seasonCloseTime')"
+                :invalid="isError('seasonCloseTime')"
+                @confirm="confirmSeasonCloseTime"
               />
             </span>
           </UiChoiceCard>
@@ -288,15 +282,14 @@ function openLateSeasonCloseTimePicker() {
               </button>
               <input v-model="form.seasonLateOpenDate" name="seasonLateOpenDate" type="hidden" />
               <span class="inline-text">的</span>
-              <CreateActivityTimeSelect
+              <UiTimeSelect
                 id="season-late-open-time"
                 v-model="form.seasonLateOpenTime"
                 name="seasonLateOpenTime"
+                label="後季開放時間"
                 placeholder="幾點"
-                :options="timeOptions"
-                :has-error="isError('seasonLateOpenTime')"
-                @open="emit('open-time-picker', 'seasonLateOpenTime')"
-                @clear-error="emit('clear-error', 'seasonLateOpenTime')"
+                :invalid="isError('seasonLateOpenTime')"
+                @confirm="emit('clear-error', 'seasonLateOpenTime')"
               />
             </div>
           </div>
@@ -329,15 +322,14 @@ function openLateSeasonCloseTimePicker() {
                   </button>
                   <input v-model="form.seasonLateCloseDate" name="seasonLateCloseDate" type="hidden" />
                   <span>的</span>
-                  <CreateActivityTimeSelect
+                  <UiTimeSelect
                     id="season-late-close-time"
                     v-model="form.seasonLateCloseTime"
                     name="seasonLateCloseTime"
+                    label="後季截止時間"
                     placeholder="幾點"
-                    :options="timeOptions"
-                    :has-error="isError('seasonLateCloseTime')"
-                    @open="openLateSeasonCloseTimePicker"
-                    @clear-error="emit('clear-error', 'seasonLateCloseTime')"
+                    :invalid="isError('seasonLateCloseTime')"
+                    @confirm="confirmLateSeasonCloseTime"
                   />
                 </span>
               </UiChoiceCard>

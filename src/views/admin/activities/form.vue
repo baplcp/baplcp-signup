@@ -5,7 +5,6 @@ import { useCreateActivityCalendar } from '~/composables/useCreateActivityCalend
 import { buildActivityPayload, populateActivityForm } from '~/utils/activityForm'
 import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 import { useCreateActivityPageForm } from '~/composables/useCreateActivityPageForm'
-import { useCreateActivityTimePicker } from '~/composables/useCreateActivityTimePicker'
 import { clearSeasonsListCache } from '~/composables/useSeasonsListCache'
 import { createActivity, getActivity, updateActivity } from '~/services/activityService'
 import { useLiffStore } from '~/stores/liff'
@@ -14,7 +13,6 @@ import CreateActivityDetailsSection from '~/components/create-activity/CreateAct
 import CreateActivityPickupSection from '~/components/create-activity/CreateActivityPickupSection.vue'
 import UiAlertDialog from '~/components/ui/UiAlertDialog.vue'
 import CreateActivitySeasonSection from '~/components/create-activity/CreateActivitySeasonSection.vue'
-import CreateActivityTimePickerDialog from '~/components/create-activity/CreateActivityTimePickerDialog.vue'
 import UiConfirmDialog from '~/components/ui/UiConfirmDialog.vue'
 
 const submitButton = ref(null)
@@ -40,7 +38,6 @@ const {
   isSeasonDisabledNoteAlert,
   capacityOptions,
   dayBeforeOptions,
-  timeOptions,
   activityDatesValue,
   selectedDateText,
   selectedDateCountText,
@@ -62,11 +59,6 @@ const {
 
 const { calendarDays, isCalendarOpen, calendarTitle, currentCalendarSelectedValues, setVisibleMonthFromDate, openCalendar, closeCalendar, changeCalendarMonth, selectCalendarDate } =
   useCreateActivityCalendar({ form, selectedDates, clearError })
-
-const { isTimePickerOpen, activeTimePickerField, activeTimePickerValue, openTimePicker, closeTimePicker, commitTimePicker } = useCreateActivityTimePicker({
-  form,
-  clearError,
-})
 
 onMounted(async () => {
   await liffStore.initialize()
@@ -261,11 +253,9 @@ async function submitActivity() {
             :activity-dates-value="activityDatesValue"
             :selected-date-text="selectedDateText"
             :selected-date-count-text="selectedDateCountText"
-            :time-options="timeOptions"
             :is-error="isError"
             @clear-error="clearError"
             @open-calendar="openCalendar"
-            @open-time-picker="openTimePicker"
           />
 
           <div class="section-divider" aria-hidden="true"></div>
@@ -283,11 +273,9 @@ async function submitActivity() {
             :is-late-quarter-available="isLateQuarterAvailable"
             :late-quarter-range-label="lateQuarterRangeLabel"
             :capacity-options="capacityOptions"
-            :time-options="timeOptions"
             :is-error="isError"
             @clear-error="clearError"
             @open-calendar="openCalendar"
-            @open-time-picker="openTimePicker"
             @set-choice="setChoice"
             @toggle-season="toggleSeason"
             @toggle-late-season="toggleLateSeason"
@@ -295,16 +283,7 @@ async function submitActivity() {
 
           <div class="section-divider" aria-hidden="true"></div>
 
-          <CreateActivityPickupSection
-            :form="form"
-            :selected-dates="selectedDates"
-            :day-before-options="dayBeforeOptions"
-            :time-options="timeOptions"
-            :is-error="isError"
-            @clear-error="clearError"
-            @open-time-picker="openTimePicker"
-            @set-choice="setChoice"
-          />
+          <CreateActivityPickupSection :form="form" :selected-dates="selectedDates" :day-before-options="dayBeforeOptions" :is-error="isError" @clear-error="clearError" @set-choice="setChoice" />
         </form>
       </section>
     </div>
@@ -323,14 +302,6 @@ async function submitActivity() {
       @close="closeCalendar"
       @change-month="changeCalendarMonth"
       @select-date="selectCalendarDate"
-    />
-
-    <CreateActivityTimePickerDialog
-      :open="isTimePickerOpen"
-      :model-value="activeTimePickerValue"
-      :hour-only="activeTimePickerField === 'reminderTime'"
-      @close="closeTimePicker"
-      @commit="commitTimePicker"
     />
 
     <UiAlertDialog

@@ -2,7 +2,7 @@
 import { INPUT_LIMITS } from '~/config/inputLimits'
 import UiInput from '~/components/ui/UiInput.vue'
 import UiMoneyField from '~/components/ui/UiMoneyField.vue'
-import CreateActivityTimeSelect from './CreateActivityTimeSelect.vue'
+import UiTimeSelect from '~/components/ui/UiTimeSelect.vue'
 
 defineProps({
   form: {
@@ -25,17 +25,13 @@ defineProps({
     type: String,
     required: true,
   },
-  timeOptions: {
-    type: Array,
-    required: true,
-  },
   isError: {
     type: Function,
     required: true,
   },
 })
 
-const emit = defineEmits(['clear-error', 'open-calendar', 'open-time-picker'])
+const emit = defineEmits(['clear-error', 'open-calendar'])
 
 function getTextFieldError(value, maxLength, requiredMessage, maxLengthMessage) {
   return value.length > maxLength ? maxLengthMessage : requiredMessage
@@ -101,25 +97,9 @@ function getTextFieldError(value, maxLength, requiredMessage, maxLengthMessage) 
     <div class="field">
       <p class="field-label">時間</p>
       <div class="time-row">
-        <CreateActivityTimeSelect
-          v-model="form.activityStartTime"
-          name="activityStartTime"
-          placeholder="開始時間"
-          :options="timeOptions"
-          :has-error="isError('activityStartTime')"
-          @open="emit('open-time-picker', 'activityStartTime')"
-          @clear-error="emit('clear-error', 'activityStartTime')"
-        />
+        <UiTimeSelect v-model="form.activityStartTime" name="activityStartTime" label="開始時間" :invalid="isError('activityStartTime')" @confirm="emit('clear-error', 'activityStartTime')" />
         <span class="inline-text">至</span>
-        <CreateActivityTimeSelect
-          v-model="form.activityEndTime"
-          name="activityEndTime"
-          placeholder="結束時間"
-          :options="timeOptions"
-          :has-error="isError('activityEndTime')"
-          @open="emit('open-time-picker', 'activityEndTime')"
-          @clear-error="emit('clear-error', 'activityEndTime')"
-        />
+        <UiTimeSelect v-model="form.activityEndTime" name="activityEndTime" label="結束時間" :invalid="isError('activityEndTime')" @confirm="emit('clear-error', 'activityEndTime')" />
       </div>
     </div>
 

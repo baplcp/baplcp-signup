@@ -5,7 +5,6 @@ import { SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_QUARTER, seasonPlanDates, seasonP
 
 const capacityOptions = ['unlimited', ...Array.from({ length: 18 }, (_, index) => String(index + 1))]
 const dayBeforeOptions = Array.from({ length: 7 }, (_, index) => `前 ${index + 1} 天`)
-const timeOptions = Array.from({ length: 24 * 60 }, (_, minute) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`)
 
 export function useCreateActivityPageForm({ isPopulatingForm }) {
   const form = reactive(createActivityFormDefaults())
@@ -108,7 +107,6 @@ export function useCreateActivityPageForm({ isPopulatingForm }) {
     isSeasonDisabledNoteAlert,
     capacityOptions,
     dayBeforeOptions,
-    timeOptions,
     activityDatesValue,
     selectedDateText,
     selectedDateCountText,
