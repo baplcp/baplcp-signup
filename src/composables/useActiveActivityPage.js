@@ -20,7 +20,7 @@ export function useActiveActivityPage() {
 
   const snapshot = useActivityPageSnapshot({
     liffStore,
-    loadPage: (id, dateId, season) => (season ? getSeasonSignupPage(id) : getActivityPage(id, dateId)),
+    loadPage: (id, dateId, season) => (season ? getSeasonSignupPage(id, liffStore) : getActivityPage(id, dateId, liffStore)),
     subscribe: subscribeToRegistrationChanges,
     unsubscribe: removeRegistrationSubscription,
   })
@@ -108,6 +108,7 @@ export function useActiveActivityPage() {
     liffStore,
     activityData,
     getActivityId: () => route.params.id,
+    getActivityDate: () => resolvedDate.value,
     getPageKey: snapshot.getPageKey,
     registrations,
     fetchRegistrations: snapshot.refresh,

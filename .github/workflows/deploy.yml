@@ -17,6 +17,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  registration-database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test registration migrations in an isolated database
+        env:
+          PGPASSWORD: test-only
+        run: psql -h localhost -U postgres -d postgres -f tests/review-migrations.sql
+
   build:
     runs-on: ubuntu-latest
 
@@ -46,16 +67,37 @@ jobs:
         working-directory: source-main
         run: npm ci
 
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test production source
+        working-directory: source-main
+        run: npm test
+
+      - name: Type-check production Edge Functions
+        working-directory: source-main
+        run: npm run typecheck:edge --if-present
+
+      - name: Install development dependencies
+        working-directory: source-dev
+        run: npm ci
+
+      - name: Test development source
+        working-directory: source-dev
+        run: npm test
+
+      - name: Type-check development Edge Functions
+        working-directory: source-dev
+        run: npm run typecheck:edge --if-present
+
       - name: Build production
         working-directory: source-main
         run: npm run build
 
       - name: Stage production build
         run: mv source-main/dist pages
-
-      - name: Install development dependencies
-        working-directory: source-dev
-        run: npm ci
 
       - name: Build development
         working-directory: source-dev
@@ -70,7 +112,7 @@ jobs:
           path: pages
 
   deploy:
-    needs: build
+    needs: [build, registration-database]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

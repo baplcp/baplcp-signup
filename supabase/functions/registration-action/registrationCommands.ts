@@ -1,24 +1,21 @@
-import { fetchActivityDateId, fetchSeasonRegistrationDateStatuses } from '../_shared/normalized-collection-data.ts'
+import { fetchActivityDateId } from '../_shared/normalized-collection-data.ts'
 import { addTaiwanDays, parseTaiwanDateTime } from '../_shared/taiwan-date.ts'
-import { parseSeasonLeaveInput } from '../_shared/input-validation.ts'
-import { pickupSecondGuestCutoff } from '../_shared/pickup-priority.ts'
+import type { parseSeasonLeaveInput } from '../_shared/input-validation.ts'
 import { evaluateSeasonPlans } from '../_shared/season-plan-eligibility.ts'
 import { normalizeSeasonPlan, SEASON_PLAN_HALF_YEAR, SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_QUARTER, seasonPlanCoversDate } from '../_shared/season-plan.ts'
 import type { LeaveNotification } from './leaveNotification.ts'
+import type { RegistrationDatabaseClient } from './database.types.ts'
 import {
   findActiveSeasonRegistrations,
   getActivityForRegistration,
-  setSeasonRegistrationDateStatus,
-  writeRegistration,
-  writeRegistrationGuests,
   writeRegistrationWithRetry,
   type Registration,
 } from './registrationRepository.ts'
 
 export type RegistrationCommandContext = {
-  supabase: any
+  supabase: RegistrationDatabaseClient
   memberId: string
-  activityId: string | number
+  activityId: number
   submitTime: string
   now: Date
   isAdmin: boolean
@@ -27,24 +24,8 @@ export type RegistrationCommandContext = {
 
 export type RegistrationCommandResult = { ok: true } | { error: string; status: number }
 
-// 群內成員每場最多帶 1 位群外朋友，開放後第一個星期二 23:59 之後可以
-// 再多帶 1 位；上限調降前已經帶 2 位的人仍可送出原本的 2 位，資料庫只擋「超過上限且比
-// 原本更多」的寫入。與資料庫 pickup_guest_invitation_limit 相同規則。
-const MEMBER_GUEST_LIMIT = 1
-const MEMBER_GUEST_LIMIT_AFTER_PRIORITY_CUTOFF = 2
-
-function memberGuestLimit(activity: Registration, activityDate: string, now: Date): number {
-  const cutoff = pickupSecondGuestCutoff(activityDate, activity.pickup_open_days_before)
-  return cutoff && now >= cutoff ? MEMBER_GUEST_LIMIT_AFTER_PRIORITY_CUTOFF : MEMBER_GUEST_LIMIT
-}
-const LEGACY_MEMBER_GUEST_INPUT_LIMIT = 2
-
 function selfRegistrationPayload(activityId: string | number, activityDateId: number | null, memberId: string, seasonPlan?: string) {
   return { season_id: activityId, activity_date_id: activityDateId, member_id: memberId, ...(seasonPlan ? { season_plan: seasonPlan } : {}) }
-}
-
-function guestPayload(activityId: string | number, activityDateId: number, memberId: string, guests: Array<{ id?: string; name: string; gender: string }>, invitationLimit: number | null) {
-  return { p_activity_id: Number(activityId), p_activity_date_id: activityDateId, p_invited_by: memberId, p_guests: guests, p_invitation_limit: invitationLimit }
 }
 
 function assertSeasonEnabled(activity: Registration) {
@@ -68,9 +49,9 @@ function assertRegistrationWindow(activity: Registration, activityDate: string, 
   }
 }
 
-export async function updateSeasonLeave(context: RegistrationCommandContext, body: Record<string, any>): Promise<RegistrationCommandResult> {
-  const { supabase, memberId, activityId, submitTime, now, isAdmin } = context
-  const { activityDate, selfCount, guestCount, guests } = parseSeasonLeaveInput(body, isAdmin ? Number.MAX_SAFE_INTEGER : LEGACY_MEMBER_GUEST_INPUT_LIMIT)
+export async function updateSeasonLeave(context: RegistrationCommandContext, input: ReturnType<typeof parseSeasonLeaveInput>): Promise<RegistrationCommandResult> {
+  const { supabase, memberId, activityId, now, isAdmin } = context
+  const { activityDate, selfCount, guestCount, guests } = input
   const normalizedGuests = guests.slice(0, guestCount)
   const activity = await getActivityForRegistration(supabase, activityId)
   assertSeasonEnabled(activity)
@@ -84,21 +65,20 @@ export async function updateSeasonLeave(context: RegistrationCommandContext, bod
   const activityDates = await fetchActivityDates(supabase, activityId)
   const seasonRegistration = seasonRegistrations.find(registration => seasonPlanCoversDate(registration.season_plan, activityDate, activityDates))
   if (!seasonRegistration) return { error: 'season_plan_not_covering_date', status: 400 }
-  const dateStatus = await fetchSeasonRegistrationDateStatuses(supabase, [seasonRegistration.id], activityDateId)
-  const isCurrentlyOnLeave = dateStatus.get(seasonRegistration.id)?.is_on_leave ?? false
-  const leaveStatusChanged = (selfCount === 0) !== isCurrentlyOnLeave
-  if (leaveStatusChanged) {
-    await setSeasonRegistrationDateStatus(supabase, seasonRegistration.id, activityDateId, selfCount === 0, submitTime)
-  }
-  try {
-    await writeRegistrationGuests(supabase, guestPayload(activityId, activityDateId, memberId, normalizedGuests, isAdmin ? null : memberGuestLimit(activity, activityDate, now)))
-  } finally {
-    if (leaveStatusChanged && selfCount === 0) await context.notifyLeave?.({ kind: 'season', activityDateId, activityDate })
-  }
+  const { data: newlyOnLeave, error } = await supabase.rpc('save_season_leave_action_v1', {
+    p_season_id: activityId,
+    p_activity_date_id: activityDateId,
+    p_member_id: memberId,
+    p_registration_id: seasonRegistration.id,
+    p_on_leave: selfCount === 0,
+    p_guests: normalizedGuests,
+  })
+  if (error) throw error
+  if (newlyOnLeave) await context.notifyLeave?.({ kind: 'season', activityDateId, activityDate })
   return { ok: true }
 }
 
-export async function directSeasonRegister(context: Omit<RegistrationCommandContext, 'isAdmin'>, body: Record<string, any>): Promise<RegistrationCommandResult> {
+export async function directSeasonRegister(context: Omit<RegistrationCommandContext, 'isAdmin'>, body: Record<string, unknown>): Promise<RegistrationCommandResult> {
   const { supabase, memberId, activityId, now } = context
   const activity = await getActivityForRegistration(supabase, activityId)
   const seasonPlan = normalizeSeasonPlan(body?.seasonPlan)
@@ -119,17 +99,18 @@ export async function directSeasonRegister(context: Omit<RegistrationCommandCont
   return { ok: true }
 }
 
-const SEASON_PLANS = [SEASON_PLAN_QUARTER, SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_HALF_YEAR]
+const SEASON_PLANS: readonly string[] = [SEASON_PLAN_QUARTER, SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_HALF_YEAR]
 
 // 有帶 seasonPlan 時只取消該方案；沒帶時沿用舊行為取消這個活動的全部季打報名。
-export async function cancelSeasonRegistration(context: Omit<RegistrationCommandContext, 'isAdmin'>, body: Record<string, any> = {}): Promise<RegistrationCommandResult> {
-  const { supabase, memberId, activityId, submitTime } = context
+export async function cancelSeasonRegistration(context: Omit<RegistrationCommandContext, 'isAdmin'>, body: Record<string, unknown> = {}): Promise<RegistrationCommandResult> {
+  const { supabase, memberId, activityId } = context
   const requestedPlan = body?.seasonPlan
-  if (requestedPlan != null && !SEASON_PLANS.includes(requestedPlan)) return { error: 'invalid_season_plan', status: 400 }
-  const activity = await getActivityForRegistration(supabase, activityId)
-  assertSeasonEnabled(activity)
-  const activeRegistrations = await findActiveSeasonRegistrations(supabase, { activityId, memberId })
-  const targets = requestedPlan == null ? activeRegistrations : activeRegistrations.filter(registration => normalizeSeasonPlan(registration.season_plan) === requestedPlan)
-  for (const registration of targets) await writeRegistration(supabase, registration.id, { cancelled_at: submitTime })
+  if (requestedPlan != null && (typeof requestedPlan !== 'string' || !SEASON_PLANS.includes(requestedPlan))) return { error: 'invalid_season_plan', status: 400 }
+  const { error } = await supabase.rpc('cancel_season_registration_action_v1', {
+    p_season_id: activityId,
+    p_member_id: memberId,
+    p_plan: requestedPlan ?? null,
+  })
+  if (error) throw error
   return { ok: true }
 }

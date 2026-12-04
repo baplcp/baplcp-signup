@@ -5,6 +5,7 @@ export function useRegistrationAdminActions({
   liffStore,
   activityData,
   getActivityId,
+  getActivityDate,
   getPageKey,
   registrations,
   fetchRegistrations,
@@ -18,14 +19,16 @@ export function useRegistrationAdminActions({
 
   async function togglePayment(member, field) {
     try {
-      await updatePayment(member, field, () => {
+      await updatePayment(member, field, paid => {
         return invokeRegistrationAction(liffStore, {
-          action: 'admin-toggle-payment',
+          action: 'admin-set-payment',
           activityId: activityData.value?.id,
+          activityDate: member._memberType === 'season_self' ? null : getActivityDate(),
           registrationId: member._regId || null,
           memberType: member._memberType,
           guestId: member._guestId,
           field,
+          paid,
         })
       })
     } catch {
@@ -55,6 +58,7 @@ export function useRegistrationAdminActions({
       await invokeRegistrationAction(liffStore, {
         action: 'admin-remove-member',
         activityId: activityData.value?.id,
+        activityDate: getActivityDate(),
         registrationId: registration?.id || null,
         memberType: member._memberType,
         guestId: member._guestId,

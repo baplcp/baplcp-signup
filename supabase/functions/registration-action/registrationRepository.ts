@@ -1,3 +1,5 @@
+import type { RegistrationDatabaseClient } from './database.types.ts'
+
 export const REGISTRATION_FIELDS =
   'id, season_id, activity_date_id, member_id, cancelled_at, created_at, paid_court, paid_ac, season_plan, member:members!registrations_member_id_fkey(user_id, display_name, picture_url)'
 
@@ -69,7 +71,7 @@ export async function syncRegistrationMember(supabase: any, profile: { userId: s
 }
 
 export async function saveRegistrationAction(
-  supabase: any,
+  supabase: RegistrationDatabaseClient,
   {
     profile,
     activityId,

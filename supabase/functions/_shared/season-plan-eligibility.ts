@@ -36,7 +36,7 @@ export function evaluateSeasonPlans(schedule: SeasonSchedule, dates: string[], r
   const lateDates = seasonPlanDates(SEASON_PLAN_LATE_QUARTER, dates)
   const activePlans = registeredPlans.map(normalizeSeasonPlan)
 
-  return [SEASON_PLAN_QUARTER, SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_HALF_YEAR].map(plan => {
+  return ([SEASON_PLAN_QUARTER, SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_HALF_YEAR] as const).map(plan => {
     const planDates = plan === SEASON_PLAN_QUARTER ? quarterDates : plan === SEASON_PLAN_LATE_QUARTER ? lateDates : seasonPlanDates(plan, dates)
     const late = plan === SEASON_PLAN_LATE_QUARTER
     const openAt = dateTime(late ? schedule.season_late_open_date : schedule.season_open_date, late ? schedule.season_late_open_time : schedule.season_open_time)

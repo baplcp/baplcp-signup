@@ -158,17 +158,14 @@ function registrationInputSchema<TActivityDate extends z.ZodType>({ activityDate
     })
 }
 
-export type RegistrationInput = {
-  activityDate: string | null
-  selfCount: number
-  guestCount: number
-  guests: Array<{ id?: string; name: string; gender: 'male' | 'female' }>
+const saveRegistrationDate = z.union([registrationDateSchema('invalid_activity_date'), z.null()])
+const seasonLeaveDate = registrationDateSchema('invalid_activity_date')
+export const MAX_REGISTRATION_GUEST_INPUT = 100
+
+export function parseSaveRegistrationInput(input: unknown, maxGuests = MAX_REGISTRATION_GUEST_INPUT) {
+  return parseInput(registrationInputSchema({ activityDate: saveRegistrationDate, maxGuests }), input, 'invalid_payload')
 }
 
-export function parseSaveRegistrationInput(input: unknown, maxGuests: number): RegistrationInput {
-  return parseInput(registrationInputSchema({ activityDate: z.union([registrationDateSchema('invalid_activity_date'), z.null()]), maxGuests }), input, 'invalid_payload')
-}
-
-export function parseSeasonLeaveInput(input: unknown, maxGuests: number): RegistrationInput {
-  return parseInput(registrationInputSchema({ activityDate: registrationDateSchema('invalid_activity_date'), maxGuests }), input, 'invalid_payload')
+export function parseSeasonLeaveInput(input: unknown, maxGuests = MAX_REGISTRATION_GUEST_INPUT) {
+  return parseInput(registrationInputSchema({ activityDate: seasonLeaveDate, maxGuests }), input, 'invalid_payload')
 }

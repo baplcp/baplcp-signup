@@ -21,8 +21,18 @@ under `supabase/migrations/`.
 - `count_past_participations` is callable only by the service role. The browser
   requests its own count through `member-profile`, which derives the member ID
   from the verified LINE access token.
-- Public read RLS policies are versioned in
-  `20260520005000_version_public_rls_policies.sql`.
+- Browser roles read activity metadata and occupancy. Named public rosters are
+  scoped to the selected session or the season signup page. They expose display
+  names, photos, roster gender, ordering fields, and season-specific pseudonyms.
+  Ended rosters, payment fields and individual records require verified ownership
+  or organizer authorization.
+- Realtime sends only a season ID and revision. The client refreshes its
+  authorized roster when the revision changes.
+- Registration writes use Taiwan time and the site's one-hour session end
+  grace period. Organizers retain historical correction permissions. Payment
+  requests specify the desired Boolean state and competing writes use commit order.
+- JSON request size is capped at 64 KiB and registration guest arrays at
+  100 entries. Existing membership and capacity rules also apply.
 
 ## Normalized-write Rollout
 
@@ -31,18 +41,44 @@ production validation, `20260918000000_retire_legacy_collection_columns.sql`
 removes the old collection columns, fallback triggers, and v2 RPCs. The later
 participant-cancellation migration removes the temporary archive as well.
 
-## Local Dev Admin
+## Local development login
 
-When serving Edge Functions locally, admin actions can use a local dev identity
-instead of a LINE access token. Set these only in the local function env file:
+The disposable Supabase project in `.env.development` accepts the shared
+`dev-user-001` test account if that row exists in `members`. Keep its role and
+approval status appropriate for the scenario under test. Anyone who can reach
+that project's API can act as the test account. Use disposable data there.
+Leave changes made with the shared account skip LINE group notifications.
 
-```env
-ALLOW_DEV_ADMIN=true
-```
+Deploy `activity-admin`, `member-profile` and `registration-action` to that
+project, run `npm.cmd run dev` and open `http://localhost:5173/baplcp-signup/`.
+The Vite development page signs in automatically when configured for this
+project. If the account is unavailable, the local page stays in guest mode.
+The frontend and Edge Functions share the explicit project check in
+`functions/_shared/local-dev-project.ts`. Hosted builds use LINE login.
 
-The dev bypass is limited to localhost origins and does not check
-`members.role`. LINE-token requests still require `role = organizer` for
-admin operations.
+The old `LOCAL_DEV_PROJECT_REF`, `LOCAL_DEV_AUTH_TOKEN` and `ALLOW_DEV_ADMIN`
+settings can be removed.
+
+## Notification scheduler
+
+Provision a random `CRON_SECRET` in the Edge Function secrets and store the
+same value in the scheduler's secret store (Supabase Vault for pg_cron).
+Configure both `notify-registration-open` and `notify-activity-reminder` jobs
+to send POST requests with the `x-cron-secret` header. Configure the scheduler
+and provision the secret before deploying the protected functions. A missing
+secret disables the endpoints. Keep the secret out of job SQL and logs.
+
+Scheduled deliveries use a unique event key, a two-minute work lease and a
+stable LINE retry key with at most four attempts. Registration-opening warnings
+expire at the opening time. Other pending messages expire 15 minutes after
+enqueue. Inspect `notification_deliveries` using service-role access for failed
+deliveries and their attempt counts. Payloads are cleared on completion.
+
+Coordinate the December 4 migrations, Edge Functions and browser release in the
+same maintenance window. The privacy migration revokes the legacy roster
+reads. The scheduler headers and function secrets must be ready before the
+notification functions deploy. Use `psql -f tests/review-migrations.sql` against
+an empty PostgreSQL database to exercise the review migration fixture.
 
 ## Tables
 

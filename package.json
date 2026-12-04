@@ -8,6 +8,7 @@
     "build": "vite build --mode production",
     "build:dev": "vite build --mode development",
     "test": "node --test \"src/**/*.test.js\" && deno test --no-check --node-modules-dir=none --no-lock supabase/functions",
+    "typecheck:edge": "deno check --node-modules-dir=none --no-lock supabase/functions/*/index.ts",
     "format": "prettier --write ."
   },
   "repository": {

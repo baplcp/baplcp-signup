@@ -155,7 +155,7 @@ export function useMyRecords() {
     loadError.value = false
     try {
       await liffStore.initialize()
-      sources.value = await listMyRecordSources(liffStore.userId)
+      sources.value = await listMyRecordSources(liffStore)
     } catch (error) {
       console.warn('Unable to load my records', error)
       loadError.value = true

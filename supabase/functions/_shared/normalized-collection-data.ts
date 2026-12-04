@@ -55,14 +55,14 @@ export async function fetchActivityDateId(supabase: any, activityId: number | st
   return data?.id ?? null
 }
 
-export async function fetchSeasonRegistrationDateStatuses(supabase: any, registrationIds: Array<string | null | undefined>, activityDateId: number) {
+export async function fetchSeasonRegistrationDateStatuses(supabase: any, registrationIds: Array<string | null | undefined>, activityDateId: number): Promise<Map<string, SeasonRegistrationDateStatus>> {
   const ids = uniqueIds(registrationIds)
   if (ids.length === 0) return new Map<string, SeasonRegistrationDateStatus>()
 
   const { data, error } = await supabase.from('season_registration_date_statuses').select('registration_id, is_on_leave, rejoined_at').in('registration_id', ids).eq('activity_date_id', activityDateId)
   if (error) throw error
 
-  return new Map((data || []).map((status: SeasonRegistrationDateStatus) => [status.registration_id, status]))
+  return new Map((data as SeasonRegistrationDateStatus[] ?? []).map(status => [status.registration_id, status]))
 }
 
 export async function fetchRegistrationGuests(supabase: any, activityDateId: number) {

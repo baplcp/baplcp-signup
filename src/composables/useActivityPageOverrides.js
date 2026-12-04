@@ -51,7 +51,7 @@ export function useActivityPageOverrides({ getKey, getRevision, refresh }) {
       for (const [field, patch] of Object.entries(fields)) {
         if (patch.revision == null || patch.revision >= revision) continue
         const value = target === AC_TARGET ? item?.[field] : (item?.[field] ?? false)
-        if (!item || value === patch.value) setPatch(target, field, null)
+        if (target !== AC_TARGET || !item || value === patch.value) setPatch(target, field, null)
       }
     }
   }
@@ -64,7 +64,7 @@ export function useActivityPageOverrides({ getKey, getRevision, refresh }) {
     const pending = { value, pending: true }
     setPatch(target, field, pending)
     try {
-      await write()
+      await write(value)
     } catch (error) {
       if (key !== getKey()) return false
       // An earlier successful write can still be waiting for a matching read.

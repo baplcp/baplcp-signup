@@ -173,6 +173,7 @@ else
   for name in "${FAILED[@]}"; do
     echo "  - $name"
   done
+  pause_and_exit 1
 fi
 
 pause_and_exit 0

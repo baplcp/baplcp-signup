@@ -1,20 +1,9 @@
 import { supabase } from '~/utils/supabase'
 import { invokeLineFunction } from '~/services/edgeFunctionClient'
 import { fetchActivityDates, groupActivityDates } from '~/services/activityDateService'
-import { listSeasonPageRegistrations } from '~/services/registrationService'
 
 const ACTIVITY_FORM_FIELDS =
   'id, created_at, title, location, start_time, end_time, season_fee_per_session, pickup_fee_per_session, ac_fee, single_capacity, season_enabled, season_include_ac, season_total_fee, season_capacity, season_open_date, season_open_time, season_deadline_type, season_close_date, season_close_time, season_late_enabled, season_late_total_fee, season_late_open_date, season_late_open_time, season_late_deadline_type, season_late_close_date, season_late_close_time, pickup_open_days_before, pickup_open_time, pickup_deadline_type, pickup_close_days_before, pickup_close_time, game_type, ac_enabled, ac_fee_per_session, pickup_label, reminder_enabled, reminder_days_before, reminder_time, season_half_year_total_fee, season_half_year_fee_per_session'
-
-// 季打頁不會顯示單場臨打資訊，避免沿用 get_activity_page 而取回當日臨打與群外名單。
-const SEASON_SIGNUP_FIELDS =
-  'id, title, location, start_time, end_time, season_enabled, season_fee_per_session, season_half_year_fee_per_session, ac_fee, single_capacity, season_total_fee, season_half_year_total_fee, season_capacity, season_open_date, season_open_time, season_close_date, season_close_time, season_late_enabled, season_late_total_fee, season_late_open_date, season_late_open_time, season_late_close_date, season_late_close_time, ac_enabled'
-
-async function fetchSeasonSignupDates(activityId) {
-  const { data, error } = await supabase.from('activity_dates').select('activity_date').eq('season_id', activityId).order('activity_date', { ascending: true })
-  if (error) throw error
-  return data || []
-}
 
 async function invokeActivityAdmin(liffStore, body) {
   const data = await invokeLineFunction(liffStore, 'activity-admin', body)
@@ -103,41 +92,33 @@ export async function listSeasonActivitiesForRefund() {
   return activities.map(activity => ({ ...activity, dates: datesByActivityId.get(activity.id) || [] }))
 }
 
-export async function getActivityPage(activityId, activityDateId = null) {
+export async function getActivityPage(activityId, activityDateId = null, liffStore, seasonPage = false) {
   const hasActivityId = activityId !== null && activityId !== undefined && activityId !== ''
   const parsedActivityId = Number(activityId)
   if (hasActivityId && !Number.isSafeInteger(parsedActivityId)) return null
 
   const hasActivityDateId = activityDateId !== null && activityDateId !== undefined && activityDateId !== ''
   const parsedActivityDateId = Number(activityDateId)
-  const { data, error } = await supabase.rpc('get_activity_page', {
-    p_activity_id: hasActivityId ? parsedActivityId : null,
-    p_activity_date_id: hasActivityDateId && Number.isSafeInteger(parsedActivityDateId) ? parsedActivityDateId : null,
+  const id = hasActivityId ? parsedActivityId : null
+  const dateId = hasActivityDateId && Number.isSafeInteger(parsedActivityDateId) ? parsedActivityDateId : null
+  if (liffStore && await liffStore.getLineAccessToken()) {
+    const { page } = await invokeLineFunction(liffStore, 'member-profile', { action: 'registration-roster', activityId: id, activityDateId: dateId, seasonPage })
+    return page || null
+  }
+  const { data, error } = await supabase.rpc('get_public_registration_roster', {
+    p_activity_id: id,
+    p_activity_date_id: dateId,
+    p_season_page: seasonPage,
   })
   if (error) throw error
 
   return data || null
 }
 
-export async function getSeasonSignupPage(activityId) {
+export async function getSeasonSignupPage(activityId, liffStore) {
   const parsedActivityId = Number(activityId)
   if (!Number.isSafeInteger(parsedActivityId)) return null
 
-  const [activityResult, dates, seasonRegistrations] = await Promise.all([
-    supabase.from('seasons').select(SEASON_SIGNUP_FIELDS).eq('id', parsedActivityId).maybeSingle(),
-    fetchSeasonSignupDates(parsedActivityId),
-    listSeasonPageRegistrations(parsedActivityId),
-  ])
-
-  const { data: activity, error } = activityResult
-  if (error) throw error
-  if (!activity) return null
-
-  return {
-    activity: {
-      ...activity,
-      dates: dates.map(date => date.activity_date),
-    },
-    season_registrations: seasonRegistrations,
-  }
+  const page = await getActivityPage(parsedActivityId, null, liffStore, true)
+  return page ? { activity: page.activity, season_registrations: page.season_registrations } : null
 }
