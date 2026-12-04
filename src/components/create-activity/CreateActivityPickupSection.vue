@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { INPUT_LIMITS } from '~/config/inputLimits'
+import { parseDaysBefore } from '~/utils/activityForm'
 import { addTaiwanDays, getTaiwanDateString, getTaiwanWeekday, parseTaiwanDate } from '~/utils/taiwanDate'
 import CreateActivityChoiceCard from './CreateActivityChoiceCard.vue'
 import CreateActivityTimeSelect from './CreateActivityTimeSelect.vue'
@@ -46,11 +47,6 @@ function openPickupCloseTimePicker() {
 function openReminderTimePicker() {
   emit('set-choice', 'reminderEnabled', 'enabled')
   emit('open-time-picker', 'reminderTime')
-}
-
-function parseDaysBefore(raw) {
-  const match = (raw || '').match(/(\d+)/)
-  return match ? parseInt(match[1], 10) : null
 }
 
 const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六']

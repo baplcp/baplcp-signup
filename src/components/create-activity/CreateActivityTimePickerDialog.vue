@@ -35,6 +35,7 @@ const scrollTimers = new Map()
 watch(
   () => props.open,
   open => {
+    clearScrollTimers()
     if (!open) return
     const parsed = from24Hour(props.modelValue)
     if (props.hourOnly) parsed.minute = '00'
@@ -47,9 +48,12 @@ watch(
   }
 )
 
-onBeforeUnmount(() => {
+onBeforeUnmount(clearScrollTimers)
+
+function clearScrollTimers() {
   scrollTimers.forEach(timer => clearTimeout(timer))
-})
+  scrollTimers.clear()
+}
 
 function to24Hour(hour, minute, period) {
   let h = Number(hour)
@@ -101,6 +105,7 @@ function scrollToTimeValue(key, value, behavior = 'auto') {
 }
 
 function onTimeWheelScroll(event, key, values) {
+  if (!props.open) return
   const wheel = event.currentTarget
   clearTimeout(scrollTimers.get(wheel))
 

@@ -1,4 +1,5 @@
 <script setup>
+import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 import CreateActivityChoiceCard from './CreateActivityChoiceCard.vue'
 import CreateActivityTimeSelect from './CreateActivityTimeSelect.vue'
 
@@ -56,10 +57,6 @@ const props = defineProps({
     required: true,
   },
   isError: {
-    type: Function,
-    required: true,
-  },
-  formatDateLabel: {
     type: Function,
     required: true,
   },
@@ -197,7 +194,7 @@ function openLateSeasonCloseTimePicker() {
             type="button"
             @click="emit('open-calendar', 'season-open')"
           >
-            {{ form.seasonOpenDate ? formatDateLabel(form.seasonOpenDate) : '請選擇日期' }}
+            {{ form.seasonOpenDate ? formatTaiwanMonthDay(form.seasonOpenDate) : '請選擇日期' }}
           </button>
           <input v-model="form.seasonOpenDate" name="seasonOpenDate" type="hidden" />
           <span class="inline-text">的</span>
@@ -238,7 +235,7 @@ function openLateSeasonCloseTimePicker() {
                 type="button"
                 @click.stop="openSeasonCloseCalendar"
               >
-                {{ form.seasonCloseDate ? formatDateLabel(form.seasonCloseDate) : '請選擇日期' }}
+                {{ form.seasonCloseDate ? formatTaiwanMonthDay(form.seasonCloseDate) : '請選擇日期' }}
               </button>
               <input v-model="form.seasonCloseDate" name="seasonCloseDate" type="hidden" />
               <span>的</span>
@@ -287,7 +284,7 @@ function openLateSeasonCloseTimePicker() {
                 type="button"
                 @click="emit('open-calendar', 'season-late-open')"
               >
-                {{ form.seasonLateOpenDate ? formatDateLabel(form.seasonLateOpenDate) : '請選擇日期' }}
+                {{ form.seasonLateOpenDate ? formatTaiwanMonthDay(form.seasonLateOpenDate) : '請選擇日期' }}
               </button>
               <input v-model="form.seasonLateOpenDate" name="seasonLateOpenDate" type="hidden" />
               <span class="inline-text">的</span>
@@ -328,7 +325,7 @@ function openLateSeasonCloseTimePicker() {
                     type="button"
                     @click.stop="openLateSeasonCloseCalendar"
                   >
-                    {{ form.seasonLateCloseDate ? formatDateLabel(form.seasonLateCloseDate) : '請選擇日期' }}
+                    {{ form.seasonLateCloseDate ? formatTaiwanMonthDay(form.seasonLateCloseDate) : '請選擇日期' }}
                   </button>
                   <input v-model="form.seasonLateCloseDate" name="seasonLateCloseDate" type="hidden" />
                   <span>的</span>

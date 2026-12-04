@@ -41,11 +41,10 @@ export function createActivityFormDefaults() {
   }
 }
 
-export function populateActivityForm(form, activity, selectedDates, seasonEnabled) {
+export function populateActivityForm(form, activity) {
   form.gameType = activity.game_type || 'season'
   form.activityTitle = activity.title || ''
   form.location = activity.location || ''
-  selectedDates.value = activity.dates || []
   form.activityStartTime = toTimeInputValue(activity.start_time)
   form.activityEndTime = toTimeInputValue(activity.end_time)
   form.seasonSingleFee = String(activity.season_fee_per_session ?? '')
@@ -53,7 +52,6 @@ export function populateActivityForm(form, activity, selectedDates, seasonEnable
   form.pickupSingleFee = String(activity.pickup_fee_per_session ?? '')
   form.acFee = String(activity.ac_fee ?? '')
   form.singleCapacity = String(activity.single_capacity ?? '18')
-  seasonEnabled.value = activity.season_enabled ?? true
   form.seasonIncludeAc = activity.season_include_ac ?? true
   form.seasonCapacity = activity.season_capacity || 'unlimited'
   form.seasonOpenDate = activity.season_open_date || ''
@@ -78,7 +76,7 @@ export function populateActivityForm(form, activity, selectedDates, seasonEnable
   form.reminderTime = toTimeInputValue(activity.reminder_time) || '09:00'
 }
 
-function parseDaysBefore(raw) {
+export function parseDaysBefore(raw) {
   const match = (raw || '').match(/(\d+)/)
   return match ? parseInt(match[1], 10) : null
 }
@@ -88,7 +86,7 @@ export function getActivityFormErrors(form, selectedDates, seasonEnabled) {
     { field: 'activityTitle', ok: form.activityTitle.trim() !== '' && form.activityTitle.length <= INPUT_LIMITS.activityTitle },
     { field: 'location', ok: form.location.trim() !== '' && form.location.length <= INPUT_LIMITS.activityLocation },
     { field: 'pickupLabel', ok: form.pickupLabel.length <= INPUT_LIMITS.pickupLabel },
-    { field: 'activityDates', ok: selectedDates.value.length > 0 },
+    { field: 'activityDates', ok: selectedDates.length > 0 },
     { field: 'activityStartTime', ok: form.activityStartTime !== '' },
     { field: 'activityEndTime', ok: form.activityEndTime !== '' },
     { field: 'seasonSingleFee', ok: String(form.seasonSingleFee).trim() !== '' },
@@ -100,7 +98,7 @@ export function getActivityFormErrors(form, selectedDates, seasonEnabled) {
     { field: 'pickupOpenTime', ok: form.pickupOpenTime !== '' },
   ]
 
-  if (seasonEnabled.value) {
+  if (seasonEnabled) {
     checks.push({ field: 'seasonCapacity', ok: form.seasonCapacity !== '' }, { field: 'seasonOpenDate', ok: form.seasonOpenDate !== '' }, { field: 'seasonOpenTime', ok: form.seasonOpenTime !== '' })
 
     if (form.seasonDeadlineType === 'custom') {
@@ -132,7 +130,7 @@ export function buildActivityPayload(form, selectedDates, seasonEnabled) {
     game_type: form.gameType || 'season',
     title: form.activityTitle || '',
     location: form.location || '',
-    dates: selectedDates.value,
+    dates: selectedDates,
     start_time: form.activityStartTime || null,
     end_time: form.activityEndTime || null,
     season_fee_per_session: Number(form.seasonSingleFee) || 0,
@@ -140,7 +138,7 @@ export function buildActivityPayload(form, selectedDates, seasonEnabled) {
     pickup_fee_per_session: Number(form.pickupSingleFee) || 0,
     ac_fee: Number(form.acFee) || 0,
     single_capacity: Number(form.singleCapacity) || 18,
-    season_enabled: seasonEnabled.value,
+    season_enabled: seasonEnabled,
     season_include_ac: form.seasonIncludeAc,
     season_capacity: form.seasonCapacity || null,
     season_open_date: form.seasonOpenDate || null,
@@ -148,7 +146,7 @@ export function buildActivityPayload(form, selectedDates, seasonEnabled) {
     season_deadline_type: form.seasonDeadlineType || 'unlimited',
     season_close_date: form.seasonCloseDate || null,
     season_close_time: form.seasonCloseTime || null,
-    season_late_enabled: seasonEnabled.value && form.seasonLateEnabled,
+    season_late_enabled: seasonEnabled && form.seasonLateEnabled,
     season_late_open_date: form.seasonLateOpenDate || null,
     season_late_open_time: form.seasonLateOpenTime || null,
     season_late_deadline_type: form.seasonLateDeadlineType || 'unlimited',

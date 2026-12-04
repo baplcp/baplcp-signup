@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { formatDateLabel, useCreateActivityCalendar } from '~/composables/useCreateActivityCalendar'
-import { buildActivityPayload, populateActivityForm } from '~/composables/useCreateActivityForm'
+import { useCreateActivityCalendar } from '~/composables/useCreateActivityCalendar'
+import { buildActivityPayload, populateActivityForm } from '~/utils/activityForm'
+import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 import { useCreateActivityPageForm } from '~/composables/useCreateActivityPageForm'
 import { useCreateActivityTimePicker } from '~/composables/useCreateActivityTimePicker'
 import { clearSeasonsListCache } from '~/composables/useSeasonsListCache'
@@ -59,18 +60,8 @@ const {
   validateForm,
 } = useCreateActivityPageForm({ isPopulatingForm })
 
-const {
-  calendarDays,
-  isCalendarOpen,
-  calendarTitle,
-  currentCalendarSelectedValues,
-  initializeCalendar,
-  setVisibleMonthFromDate,
-  openCalendar,
-  closeCalendar,
-  changeCalendarMonth,
-  selectCalendarDate,
-} = useCreateActivityCalendar({ form, selectedDates, clearError })
+const { calendarDays, isCalendarOpen, calendarTitle, currentCalendarSelectedValues, setVisibleMonthFromDate, openCalendar, closeCalendar, changeCalendarMonth, selectCalendarDate } =
+  useCreateActivityCalendar({ form, selectedDates, clearError })
 
 const { isTimePickerOpen, activeTimePickerField, activeTimePickerValue, openTimePicker, closeTimePicker, commitTimePicker } = useCreateActivityTimePicker({
   form,
@@ -78,7 +69,6 @@ const { isTimePickerOpen, activeTimePickerField, activeTimePickerValue, openTime
 })
 
 onMounted(async () => {
-  initializeCalendar()
   await liffStore.initialize()
   if (!isOrganizer.value) {
     router.replace('/')
@@ -91,7 +81,9 @@ onMounted(async () => {
     isPopulatingForm.value = true
     try {
       const data = await getActivity(idParam)
-      populateActivityForm(form, data, selectedDates, seasonEnabled)
+      populateActivityForm(form, data)
+      selectedDates.value = data.dates || []
+      seasonEnabled.value = data.season_enabled ?? true
       originalActivityDates.value = data.activityDates || []
 
       const firstDate = selectedDates.value[0]
@@ -141,7 +133,7 @@ const removedActivityDates = computed(() => {
 })
 const removedActivityDateIds = computed(() => removedActivityDates.value.map(activityDate => activityDate.id))
 const removedActivityDatesCopy = computed(() => {
-  const labels = removedActivityDates.value.map(activityDate => formatDateLabel(activityDate.activity_date)).join('、')
+  const labels = removedActivityDates.value.map(activityDate => formatTaiwanMonthDay(activityDate.activity_date)).join('、')
   return `移除 ${labels} 後，該日期的報名、訪客與請假／復打資料都會永久刪除，無法復原。是否繼續儲存？`
 })
 
@@ -193,7 +185,7 @@ function validate() {
 }
 
 async function handleSubmitActivity() {
-  if (!validate()) return
+  if (isSubmitting.value || !validate()) return
   if (isEditMode.value && removedActivityDateIds.value.length > 0) {
     isDateRemovalConfirmOpen.value = true
     return
@@ -214,7 +206,7 @@ async function confirmDateRemoval() {
 
 async function submitActivity() {
   const payload = {
-    ...buildActivityPayload(form, selectedDates, seasonEnabled),
+    ...buildActivityPayload(form, selectedDates.value, seasonEnabled.value),
     removed_activity_date_ids: removedActivityDateIds.value,
   }
 
@@ -293,7 +285,6 @@ async function submitActivity() {
             :capacity-options="capacityOptions"
             :time-options="timeOptions"
             :is-error="isError"
-            :format-date-label="formatDateLabel"
             @clear-error="clearError"
             @open-calendar="openCalendar"
             @open-time-picker="openTimePicker"

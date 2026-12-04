@@ -1,19 +1,14 @@
 import { computed, ref } from 'vue'
 import { listMyRecordSources, PARTICIPATION_COUNT_START_DATE } from '~/services/registrationService'
 import { useLiffStore } from '~/stores/liff'
-import { SEASON_PLAN_HALF_YEAR, seasonPlanCoversDate } from '~/utils/seasonPlan'
-import { getTaiwanDateString, getTaiwanWeekday, parseTaiwanDateTime } from '~/utils/taiwanDate'
+import { normalizeSeasonPlan, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff, seasonFeePerSession } from '~/utils/seasonPlan'
+import { formatTaiwanMonthDay, getTaiwanDateString, getTaiwanWeekday, parseTaiwanDateTime } from '~/utils/taiwanDate'
 
 const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六']
 const QUARTER_LABELS = ['1~3 月', '4~6 月', '7~9 月', '10~12 月']
 
-function formatMonthDay(dateString) {
-  const [, month, day] = dateString.split('-')
-  return `${Number(month)}/${Number(day)}`
-}
-
 function formatDateWithWeekday(dateString) {
-  return `${formatMonthDay(dateString)}（${WEEKDAY_LABELS[getTaiwanWeekday(dateString)]}）`
+  return `${formatTaiwanMonthDay(dateString)}（${WEEKDAY_LABELS[getTaiwanWeekday(dateString)]}）`
 }
 
 function quarterIndexOf(dateString) {
@@ -21,8 +16,7 @@ function quarterIndexOf(dateString) {
 }
 
 // 與首頁累積次數的 count_past_participations 相同：日期已過，或當天且已過結束時間才算出席。
-function isPastSession(dateString, endTime, now) {
-  const today = getTaiwanDateString(now)
+function isPastSession(dateString, endTime, now, today) {
   if (dateString < today) return true
   if (dateString > today || !endTime) return false
   return now > parseTaiwanDateTime(dateString, endTime)
@@ -33,12 +27,6 @@ function isPickupUnpaid(registration, activity) {
   return !registration.paid_court || (acRequired && !registration.paid_ac)
 }
 
-// 半年方案的單場費用不同；一季與後季共用一季單場費用，與主揪退費頁的算法一致。
-function seasonFeePerSession(registration, activity) {
-  const fee = registration.season_plan === SEASON_PLAN_HALF_YEAR ? activity?.season_half_year_fee_per_session : activity?.season_fee_per_session
-  return Number(fee) || 0
-}
-
 export function useMyRecords() {
   const liffStore = useLiffStore()
   const sources = ref(null)
@@ -47,13 +35,27 @@ export function useMyRecords() {
 
   const activitiesById = computed(() => new Map((sources.value?.activities || []).map(activity => [activity.id, activity])))
   const pickupDatesById = computed(() => new Map((sources.value?.pickupActivityDates || []).map(activityDate => [activityDate.id, activityDate])))
-  const seasonDatesByActivityId = computed(() => {
-    return (sources.value?.seasonActivityDates || []).reduce((datesByActivityId, activityDate) => {
-      const dates = datesByActivityId.get(activityDate.season_id) || []
-      dates.push(activityDate)
-      datesByActivityId.set(activityDate.season_id, dates)
-      return datesByActivityId
-    }, new Map())
+  const schedulesBySeasonId = computed(() => {
+    const schedules = new Map()
+    for (const activityDate of sources.value?.seasonActivityDates ?? []) {
+      const schedule = schedules.get(activityDate.season_id) || { sessions: [], dates: [] }
+      schedule.sessions.push(activityDate)
+      schedule.dates.push(activityDate.activity_date)
+      schedules.set(activityDate.season_id, schedule)
+    }
+    for (const schedule of schedules.values()) {
+      schedule.cutoff = seasonQuarterCutoff(schedule.dates)
+    }
+    return schedules
+  })
+  const leaveDatesByRegistrationId = computed(() => {
+    const leaveDatesById = new Map()
+    for (const { registrationId, activityDate } of sources.value?.leaveDates ?? []) {
+      const dates = leaveDatesById.get(registrationId) || new Set()
+      dates.add(activityDate)
+      leaveDatesById.set(registrationId, dates)
+    }
+    return leaveDatesById
   })
   const seasonRegistrations = computed(() => (sources.value?.registrations || []).filter(registration => !registration.activity_date_id))
 
@@ -61,14 +63,14 @@ export function useMyRecords() {
     if (!sources.value) return []
     const now = new Date()
     const records = []
-    const leaveKeys = new Set(sources.value.leaveDates.map(leave => `${leave.registrationId}:${leave.activityDate}`))
+    const today = getTaiwanDateString(now)
 
     sources.value.registrations.forEach(registration => {
       const activity = activitiesById.value.get(registration.season_id)
 
       if (registration.activity_date_id) {
         const activityDate = pickupDatesById.value.get(registration.activity_date_id)
-        if (!activityDate || activityDate.activity_date < PARTICIPATION_COUNT_START_DATE || !isPastSession(activityDate.activity_date, activity?.end_time, now)) return
+        if (!activityDate || activityDate.activity_date < PARTICIPATION_COUNT_START_DATE || !isPastSession(activityDate.activity_date, activity?.end_time, now, today)) return
         records.push({
           key: `pickup:${registration.id}`,
           date: activityDate.activity_date,
@@ -80,12 +82,14 @@ export function useMyRecords() {
       }
 
       // 季打的繳費勾選是整季共用且預設未繳，無法代表單場狀態，因此季打場次不標示尚未繳費。
-      const activityDates = seasonDatesByActivityId.value.get(registration.season_id) || []
-      const dates = activityDates.map(activityDate => activityDate.activity_date)
-      activityDates.forEach(activityDate => {
+      const schedule = schedulesBySeasonId.value.get(registration.season_id)
+      if (!schedule) return
+      const plan = normalizeSeasonPlan(registration.season_plan)
+      const leaveDates = leaveDatesByRegistrationId.value.get(registration.id)
+      schedule.sessions.forEach(activityDate => {
         const date = activityDate.activity_date
-        if (date < PARTICIPATION_COUNT_START_DATE || !isPastSession(date, activity?.end_time, now)) return
-        if (!seasonPlanCoversDate(registration.season_plan, date, dates) || leaveKeys.has(`${registration.id}:${date}`)) return
+        if (date < PARTICIPATION_COUNT_START_DATE || !isPastSession(date, activity?.end_time, now, today)) return
+        if (!seasonPlanCoversDateAtCutoff(plan, date, schedule.cutoff) || leaveDates?.has(date)) return
         records.push({
           key: `season:${registration.id}:${activityDate.id}`,
           date,
@@ -111,21 +115,17 @@ export function useMyRecords() {
     return seasonRegistrations.value
       .map(registration => {
         const activity = activitiesById.value.get(registration.season_id)
-        const dates = (seasonDatesByActivityId.value.get(registration.season_id) || []).map(activityDate => activityDate.activity_date)
-        const feePerSession = seasonFeePerSession(registration, activity)
+        const schedule = schedulesBySeasonId.value.get(registration.season_id)
+        const plan = normalizeSeasonPlan(registration.season_plan)
+        const feePerSession = Number(seasonFeePerSession(plan, activity)) || 0
         // 只退方案涵蓋的場次，例如一季方案不會有後三個月的退費。
-        const leaveDates = [
-          ...new Set(
-            sources.value.leaveDates
-              .filter(leave => leave.registrationId === registration.id && seasonPlanCoversDate(registration.season_plan, leave.activityDate, dates))
-              .map(leave => leave.activityDate)
-          ),
-        ].sort()
+        const leaveDates = [...(leaveDatesByRegistrationId.value.get(registration.id) || [])].filter(date => seasonPlanCoversDateAtCutoff(plan, date, schedule?.cutoff)).sort()
 
         const quarters = leaveDates.reduce((grouped, date) => {
           const year = date.slice(0, 4)
-          const key = `${year}-${quarterIndexOf(date)}`
-          const quarter = grouped.get(key) || { key, label: QUARTER_LABELS[quarterIndexOf(date)], dates: [] }
+          const quarterIndex = quarterIndexOf(date)
+          const key = `${year}-${quarterIndex}`
+          const quarter = grouped.get(key) || { key, label: QUARTER_LABELS[quarterIndex], dates: [] }
           quarter.dates.push(date)
           grouped.set(key, quarter)
           return grouped
@@ -134,13 +134,13 @@ export function useMyRecords() {
         return {
           registrationId: registration.id,
           title: activity?.title || '季打',
-          firstDate: dates[0] || '',
+          firstDate: schedule?.dates[0] || '',
           quarters: [...quarters.values()].map(quarter => ({
             key: `${registration.id}:${quarter.key}`,
             label: quarter.label,
             leaveCount: quarter.dates.length,
             refundAmount: quarter.dates.length * feePerSession,
-            formattedDates: quarter.dates.map(formatMonthDay),
+            formattedDates: quarter.dates.map(formatTaiwanMonthDay),
           })),
         }
       })

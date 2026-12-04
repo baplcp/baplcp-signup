@@ -33,7 +33,7 @@ export function seasonPlanMonthRange(dates) {
   return firstMonth === lastMonth ? `${firstMonth}月` : `${firstMonth}-${lastMonth}月`
 }
 
-// 活動日期沒有跨過分界點時只有一季可選，不顯示後季與半年。
-export function hasLateQuarterDates(dates) {
-  return seasonPlanDates(SEASON_PLAN_LATE_QUARTER, dates).length > 0
+// 後季與一季共用單場費用，半年有獨立費率。
+export function seasonFeePerSession(plan, activity) {
+  return plan === SEASON_PLAN_HALF_YEAR ? activity?.season_half_year_fee_per_session : activity?.season_fee_per_session
 }

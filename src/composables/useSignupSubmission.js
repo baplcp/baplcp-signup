@@ -21,6 +21,7 @@ export function useSignupSubmission({
   myRegistration,
   mySeasonRegistration,
   mySeasonRegistrations,
+  getPageKey = () => activityData.value?.id,
   refreshSnapshot,
   decisions,
   writeRegistration,
@@ -38,12 +39,16 @@ export function useSignupSubmission({
   const seasonCancelPlan = ref(null)
   const seasonCancelPlanLabel = computed(() => (seasonCancelPlan.value ? seasonPlanLabel(seasonCancelPlan.value) : '季打'))
 
-  async function refreshAfterWrite() {
+  // A write can finish after navigation. Only refresh and show its result on the original page.
+  async function refreshAfterWrite(pageKey) {
+    if (pageKey !== getPageKey()) return null
+    let refreshed = false
     try {
-      return (await refreshSnapshot()) !== false
+      refreshed = (await refreshSnapshot()) !== false
     } catch {
-      return false
+      // The caller reports that the successful write has not appeared in the list yet.
     }
+    return pageKey === getPageKey() ? refreshed : null
   }
 
   function withRefreshNotice(copy, refreshed) {
@@ -52,16 +57,18 @@ export function useSignupSubmission({
 
   async function submitSignup() {
     if (isSubmitting.value) return
+    const pageKey = getPageKey()
     isSubmitting.value = true
     try {
-      await doSubmitSignup()
+      await doSubmitSignup(pageKey)
     } finally {
       isSubmitting.value = false
     }
   }
 
-  async function doSubmitSignup() {
+  async function doSubmitSignup(pageKey) {
     await identity.initialize()
+    if (pageKey !== getPageKey()) return
     if (!identity.userId) {
       setSuccessDialogOpen(true, {
         title: '請先登入',
@@ -101,12 +108,14 @@ export function useSignupSubmission({
           guestCount: guestTotal,
           guests: signupState.guests.slice(0, guestTotal),
         })
-        const refreshed = await refreshAfterWrite()
+        const refreshed = await refreshAfterWrite(pageKey)
+        if (refreshed === null) return
         setSignupOpen(false, { restoreFocus: false })
         const title = leaveStatusChanged && guestTotal === 0 ? (newSelf === 0 ? '已請假' : '已取消請假') : '已更新'
         const copy = leaveStatusChanged && guestTotal === 0 ? (newSelf === 0 ? '已為此場次請假，名額將釋出給臨打。' : '已取消請假，你將重新加入此場次名單。') : '出席狀態與群外報名已更新。'
         setSuccessDialogOpen(true, { title, copy: withRefreshNotice(copy, refreshed), buttonText: '確認' })
       } catch {
+        if (pageKey !== getPageKey()) return
         setSuccessDialogOpen(true, { title: '操作失敗', copy: '請稍後再試。', buttonText: '確認' })
       }
       return
@@ -130,7 +139,8 @@ export function useSignupSubmission({
         guestCount: total <= 0 ? 0 : signupState.guest,
         guests: total <= 0 ? [] : signupState.guests.slice(0, signupState.guest),
       })
-      const refreshed = await refreshAfterWrite()
+      const refreshed = await refreshAfterWrite(pageKey)
+      if (refreshed === null) return
       setSignupOpen(false, { restoreFocus: false })
       setSuccessDialogOpen(true, {
         title: total <= 0 ? '報名已取消' : isUpdatingExistingSignup ? '報名已更新' : '報名已送出',
@@ -138,6 +148,7 @@ export function useSignupSubmission({
         buttonText: '確認',
       })
     } catch {
+      if (pageKey !== getPageKey()) return
       setSuccessDialogOpen(true, { title: total <= 0 ? '取消失敗' : '報名失敗', copy: total <= 0 ? '取消時發生錯誤，請稍後再試。' : '送出時發生錯誤，請稍後再試。', buttonText: '確認' })
     }
   }
@@ -173,13 +184,21 @@ export function useSignupSubmission({
   }
 
   async function handleSeasonPlanConfirm(plan) {
-    selectedSeasonPlan.value = plan || 'quarter'
+    if (isSubmitting.value) return
+    const requestedPlan = plan || 'quarter'
+    selectedSeasonPlan.value = requestedPlan
     seasonPlanOpen.value = false
-    await directSeasonRegister()
+    isSubmitting.value = true
+    try {
+      await directSeasonRegister(requestedPlan, getPageKey())
+    } finally {
+      isSubmitting.value = false
+    }
   }
 
-  async function directSeasonRegister() {
+  async function directSeasonRegister(plan, pageKey) {
     await identity.initialize()
+    if (pageKey !== getPageKey()) return
     if (!identity.userId) {
       identity.login()
       return
@@ -189,19 +208,16 @@ export function useSignupSubmission({
       setSuccessDialogOpen(true, { title: '報名尚未開放', copy: `季打報名將於 ${openTime} 開放。`, buttonText: '知道了' })
       return
     }
-    if (isSubmitting.value) return
-    isSubmitting.value = true
     try {
-      await writeRegistration({ action: 'direct-season-register', activityId: activityData.value?.id, seasonPlan: selectedSeasonPlan.value })
+      await writeRegistration({ action: 'direct-season-register', activityId: activityData.value?.id, seasonPlan: plan })
       identity.isSeason = true
-      const refreshed = await refreshAfterWrite()
-      if (!refreshed) setSuccessDialogOpen(true, { title: '報名已送出', copy: '報名已完成，但名單暫時未同步，請稍後重新整理。', buttonText: '確認' })
+      const refreshed = await refreshAfterWrite(pageKey)
+      if (refreshed === false) setSuccessDialogOpen(true, { title: '報名已送出', copy: '報名已完成，但名單暫時未同步，請稍後重新整理。', buttonText: '確認' })
     } catch (error) {
+      if (pageKey !== getPageKey()) return
       const knownReason = SEASON_PLAN_ERROR_COPY[error?.message]
       setSuccessDialogOpen(true, { title: knownReason ? '無法報名此方案' : '報名失敗', copy: knownReason || '送出時發生錯誤，請稍後再試。', buttonText: '確認' })
-      void refreshAfterWrite()
-    } finally {
-      isSubmitting.value = false
+      void refreshAfterWrite(pageKey)
     }
   }
 
@@ -217,16 +233,25 @@ export function useSignupSubmission({
   }
 
   async function confirmSeasonCancel() {
+    if (isSubmitting.value) return
     seasonCancelOpen.value = false
     if (!myRegistration.value) return
-    const remainingPlans = (mySeasonRegistrations?.value || []).filter(registration => seasonCancelPlan.value && normalizeSeasonPlan(registration.season_plan) !== seasonCancelPlan.value)
+
+    const pageKey = getPageKey()
+    const plan = seasonCancelPlan.value
+    const remainingPlans = (mySeasonRegistrations?.value || []).filter(registration => plan && normalizeSeasonPlan(registration.season_plan) !== plan)
+    isSubmitting.value = true
     try {
-      await writeRegistration({ action: 'season-cancel', activityId: activityData.value?.id, ...(seasonCancelPlan.value ? { seasonPlan: seasonCancelPlan.value } : {}) })
-      const refreshed = await refreshAfterWrite()
+      await writeRegistration({ action: 'season-cancel', activityId: activityData.value?.id, ...(plan ? { seasonPlan: plan } : {}) })
+      const refreshed = await refreshAfterWrite(pageKey)
+      if (refreshed === null) return
       identity.isSeason = refreshed ? (mySeasonRegistrations?.value?.length ?? 0) > 0 : remainingPlans.length > 0
       if (!refreshed) setSuccessDialogOpen(true, { title: '報名已取消', copy: '取消已完成，但名單暫時未同步，請稍後重新整理。', buttonText: '確認' })
     } catch {
+      if (pageKey !== getPageKey()) return
       setSuccessDialogOpen(true, { title: '取消失敗', copy: '請稍後再試。', buttonText: '確認' })
+    } finally {
+      isSubmitting.value = false
     }
   }
 

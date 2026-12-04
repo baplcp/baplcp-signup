@@ -1,24 +1,24 @@
 const TAIWAN_TIME_ZONE = 'Asia/Taipei'
 
-function getDatePart(date, type) {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: TAIWAN_TIME_ZONE,
-    [type]: '2-digit',
-  })
-    .formatToParts(date)
-    .find(part => part.type === type)?.value
-}
+const taiwanDateFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: TAIWAN_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
 
 export function getTaiwanDateString(date = new Date()) {
-  const year = new Intl.DateTimeFormat('en-US', {
-    timeZone: TAIWAN_TIME_ZONE,
-    year: 'numeric',
-  })
-    .formatToParts(date)
-    .find(part => part.type === 'year')?.value
-  const month = getDatePart(date, 'month')
-  const day = getDatePart(date, 'day')
+  const parts = taiwanDateFormatter.formatToParts(date)
+  const year = parts.find(part => part.type === 'year').value
+  const month = parts.find(part => part.type === 'month').value
+  const day = parts.find(part => part.type === 'day').value
   return `${year}-${month}-${day}`
+}
+
+export function formatTaiwanMonthDay(dateString) {
+  if (!dateString) return ''
+  const [, month, day] = dateString.split('-')
+  return `${Number(month)}/${Number(day)}`
 }
 
 export function parseTaiwanDate(dateString) {

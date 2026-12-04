@@ -1,8 +1,11 @@
 import { computed, reactive, ref, watch } from 'vue'
-import { createActivityFormDefaults, getActivityFormErrors } from './useCreateActivityForm'
-import { formatDateLabel } from './useCreateActivityCalendar'
-import { addTaiwanDays } from '~/utils/taiwanDate'
+import { createActivityFormDefaults, getActivityFormErrors } from '~/utils/activityForm'
+import { addTaiwanDays, formatTaiwanMonthDay } from '~/utils/taiwanDate'
 import { SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_QUARTER, seasonPlanDates, seasonPlanMonthRange } from '~/utils/seasonPlan'
+
+const capacityOptions = ['unlimited', ...Array.from({ length: 18 }, (_, index) => String(index + 1))]
+const dayBeforeOptions = Array.from({ length: 7 }, (_, index) => `前 ${index + 1} 天`)
+const timeOptions = Array.from({ length: 24 * 60 }, (_, minute) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`)
 
 export function useCreateActivityPageForm({ isPopulatingForm }) {
   const form = reactive(createActivityFormDefaults())
@@ -11,12 +14,8 @@ export function useCreateActivityPageForm({ isPopulatingForm }) {
   const isSeasonDisabledNoteAlert = ref(false)
   const errorFields = ref(new Set())
 
-  const capacityOptions = ['unlimited', ...Array.from({ length: 18 }, (_, index) => String(index + 1))]
-  const dayBeforeOptions = Array.from({ length: 7 }, (_, index) => `前 ${index + 1} 天`)
-  const timeOptions = Array.from({ length: 24 * 60 }, (_, minute) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`)
-
   const activityDatesValue = computed(() => selectedDates.value.join(','))
-  const selectedDateText = computed(() => (selectedDates.value.length ? selectedDates.value.map(formatDateLabel).join('、') : '請選擇日期'))
+  const selectedDateText = computed(() => (selectedDates.value.length ? selectedDates.value.map(formatTaiwanMonthDay).join('、') : '請選擇日期'))
   const selectedDateCountText = computed(() => `共 ${selectedDates.value.length} 次`)
   const isSeasonAvailabilityDisabled = computed(() => selectedDates.value.length > 0 && selectedDates.value.length < 4)
   const quarterDates = computed(() => seasonPlanDates(SEASON_PLAN_QUARTER, selectedDates.value))
@@ -25,22 +24,17 @@ export function useCreateActivityPageForm({ isPopulatingForm }) {
   const lateQuarterRangeLabel = computed(() => seasonPlanMonthRange(lateQuarterDates.value))
 
   // 後季沿用一季單價，只是場次不同。
-  function seasonFeeTotal(sessionCount) {
-    const base = Number(form.seasonSingleFee || 0)
+  function seasonFeeTotal(feePerSession, sessionCount) {
+    const base = Number(feePerSession || 0)
     const ac = form.seasonIncludeAc ? Number(form.acFee || 0) : 0
     return sessionCount > 0 ? String((base + ac) * sessionCount) : ''
   }
 
-  const seasonFee = computed(() => seasonFeeTotal(quarterDates.value.length))
+  const seasonFee = computed(() => seasonFeeTotal(form.seasonSingleFee, quarterDates.value.length))
   const seasonFeeDigits = computed(() => Math.max(seasonFee.value.length, 1))
-  const lateSeasonFee = computed(() => seasonFeeTotal(lateQuarterDates.value.length))
+  const lateSeasonFee = computed(() => seasonFeeTotal(form.seasonSingleFee, lateQuarterDates.value.length))
 
-  const halfYearFee = computed(() => {
-    const base = Number(form.halfYearSingleFee || 0)
-    const ac = form.seasonIncludeAc ? Number(form.acFee || 0) : 0
-    const count = selectedDates.value.length
-    return count > 0 ? String((base + ac) * count) : ''
-  })
+  const halfYearFee = computed(() => seasonFeeTotal(form.halfYearSingleFee, selectedDates.value.length))
   const halfYearFeeDigits = computed(() => Math.max(halfYearFee.value.length, 1))
 
   watch(
@@ -54,31 +48,27 @@ export function useCreateActivityPageForm({ isPopulatingForm }) {
     }
   )
 
-  watch(
-    selectedDates,
-    dates => {
-      if (isPopulatingForm.value) return
-      clearError('activityDates')
-      isSeasonDisabledNoteAlert.value = false
+  watch(selectedDates, dates => {
+    if (isPopulatingForm.value) return
+    clearError('activityDates')
+    isSeasonDisabledNoteAlert.value = false
 
-      if (dates.length > 0) {
-        form.seasonOpenDate = addTaiwanDays(dates[0], -30)
-        clearError('seasonOpenDate')
-      }
+    if (dates.length > 0) {
+      form.seasonOpenDate = addTaiwanDays(dates[0], -30)
+      clearError('seasonOpenDate')
+    }
 
-      if (lateQuarterDates.value.length > 0) {
-        form.seasonLateOpenDate = addTaiwanDays(lateQuarterDates.value[0], -30)
-        clearError('seasonLateOpenDate')
-      } else {
-        form.seasonLateEnabled = false
-      }
+    if (lateQuarterDates.value.length > 0) {
+      form.seasonLateOpenDate = addTaiwanDays(lateQuarterDates.value[0], -30)
+      clearError('seasonLateOpenDate')
+    } else {
+      form.seasonLateEnabled = false
+    }
 
-      if (isSeasonAvailabilityDisabled.value) {
-        seasonEnabled.value = false
-      }
-    },
-    { deep: true }
-  )
+    if (isSeasonAvailabilityDisabled.value) {
+      seasonEnabled.value = false
+    }
+  })
 
   function toggleSeason() {
     if (isSeasonAvailabilityDisabled.value) {
@@ -103,14 +93,11 @@ export function useCreateActivityPageForm({ isPopulatingForm }) {
   }
 
   function clearError(field) {
-    if (!field || !errorFields.value.has(field)) return
-    const nextErrors = new Set(errorFields.value)
-    nextErrors.delete(field)
-    errorFields.value = nextErrors
+    errorFields.value.delete(field)
   }
 
   function validateForm() {
-    errorFields.value = getActivityFormErrors(form, selectedDates, seasonEnabled)
+    errorFields.value = getActivityFormErrors(form, selectedDates.value, seasonEnabled.value)
     return errorFields.value.size === 0
   }
 
@@ -119,7 +106,6 @@ export function useCreateActivityPageForm({ isPopulatingForm }) {
     selectedDates,
     seasonEnabled,
     isSeasonDisabledNoteAlert,
-    errorFields,
     capacityOptions,
     dayBeforeOptions,
     timeOptions,

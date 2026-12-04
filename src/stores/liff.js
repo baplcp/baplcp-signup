@@ -6,12 +6,12 @@ import { syncMemberProfile, updateMemberGender } from '~/services/memberProfileS
 import { supabase } from '~/utils/supabase'
 import { consumeOAuthCallback, hasLineOAuthCallback, popPostOAuthRedirect, LINE_OAUTH_REDIRECT_URI } from '~/utils/lineOAuth'
 
-let initializationPromise = null
-let memberProfilePromise = null
 const EXTERNAL_OAUTH_SESSION_KEY = 'line-oauth-session'
 const EXTERNAL_OAUTH_SESSION_SKEW_MS = 60 * 1000
 
 export const useLiffStore = defineStore('liff', () => {
+  let initializationPromise = null
+  let memberProfilePromise = null
   const initialized = ref(false)
   const userId = ref(null)
   const displayName = ref(null)
@@ -25,14 +25,6 @@ export const useLiffStore = defineStore('liff', () => {
   const participationCount = ref(null)
   const memberProfileInitialized = ref(false)
   const pendingRedirect = ref(null)
-
-  function getUserProfile() {
-    return {
-      userId: userId.value,
-      displayName: displayName.value,
-      pictureUrl: pictureUrl.value,
-    }
-  }
 
   function readExternalOAuthSession() {
     try {
@@ -230,36 +222,16 @@ export const useLiffStore = defineStore('liff', () => {
       clearLiffLoginCallback()
 
       if (!liff.isInClient()) {
-        // 非 LIFF Browser（包括 LINE 內建瀏覽器與一般外部瀏覽器）
         const savedOAuthSession = readExternalOAuthSession()
         if (savedOAuthSession) {
-          await applyExternalOAuthSession(savedOAuthSession)
+          applyExternalOAuthSession(savedOAuthSession)
           return
         }
-
-        if (liff.isLoggedIn()) {
-          // 已透過 LIFF token 登入
-          const profile = await getLiffProfile()
-          applyLiffProfile(profile)
-        }
-
-        // withLoginOnExternalBrowser 會在尚未登入時啟動 liff.login()。
-        // 不要改用自訂 OAuth，也不要以 sessionStorage 阻擋下一次登入嘗試。
-        initialized.value = true
-        return
       }
 
-      // LIFF Browser — 正常 LIFF 流程
-      if (liff.isLoggedIn()) {
-        const profile = await getLiffProfile()
-        applyLiffProfile(profile)
-
-        initialized.value = true
-      } else {
-        // LIFF Browser 會在 liff.init() 時自動登入；若仍未取得身分，顯示登入失敗狀態。
-        // liff.login() 不可在 LIFF Browser 呼叫。
-        initialized.value = true
-      }
+      // LIFF 自行啟動登入。LIFF Browser 中不能再次呼叫 liff.login()。
+      if (liff.isLoggedIn()) applyLiffProfile(await getLiffProfile())
+      initialized.value = true
     } catch (e) {
       console.error('LIFF init failed', e)
 
@@ -288,11 +260,6 @@ export const useLiffStore = defineStore('liff', () => {
         }
       } catch (profileErr) {
         console.warn('LIFF profile fetch after liff.state redirect failed', profileErr)
-      }
-
-      if (!userId.value) {
-        initialized.value = true
-        return
       }
 
       initialized.value = true
@@ -347,7 +314,6 @@ export const useLiffStore = defineStore('liff', () => {
     participationCount,
     memberProfileInitialized,
     pendingRedirect,
-    getUserProfile,
     initialize,
     ensureMemberProfile,
     refreshMemberProfile,

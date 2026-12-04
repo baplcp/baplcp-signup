@@ -4,7 +4,8 @@ import { useRoute } from 'vue-router'
 import PageFeedback from '~/components/PageFeedback.vue'
 import { getActivity } from '~/services/activityService'
 import { listSeasonRegistrations } from '~/services/registrationService'
-import { SEASON_PLAN_HALF_YEAR, normalizeSeasonPlan, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff } from '~/utils/seasonPlan'
+import { normalizeSeasonPlan, seasonFeePerSession, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff } from '~/utils/seasonPlan'
+import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 
 const route = useRoute()
 const activityId = Number(route.params.id)
@@ -49,11 +50,8 @@ const membersWithLeave = computed(() => {
     })
     if (!leaveDates.length) continue
 
-    const fee = plan === SEASON_PLAN_HALF_YEAR ? activity.value.season_half_year_fee_per_session : activity.value.season_fee_per_session
-    const formattedDates = leaveDates.sort().map(date => {
-      const [, month, day] = date.split('-')
-      return `${Number(month)}/${Number(day)}`
-    })
+    const fee = seasonFeePerSession(plan, activity.value)
+    const formattedDates = leaveDates.sort().map(formatTaiwanMonthDay)
     members.push({
       userId: registration.user_id,
       displayName: registration.display_name || '—',

@@ -72,6 +72,7 @@ export function useSignupInteraction({ identity, snapshot, activityType, isAdmin
     myRegistration,
     mySeasonRegistration,
     mySeasonRegistrations,
+    getPageKey: snapshot.getPageKey,
     refreshSnapshot: snapshot.refresh,
     decisions,
     writeRegistration,

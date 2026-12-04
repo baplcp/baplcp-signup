@@ -1,7 +1,18 @@
 import { reactive, ref } from 'vue'
 import { invokeRegistrationAction } from '~/services/registrationService'
 
-export function useRegistrationAdminActions({ liffStore, activityData, getActivityId, registrations, fetchRegistrations, updatePayment, applyAcUpdate, focusElement, setSuccessDialogOpen }) {
+export function useRegistrationAdminActions({
+  liffStore,
+  activityData,
+  getActivityId,
+  getPageKey,
+  registrations,
+  fetchRegistrations,
+  updatePayment,
+  applyAcUpdate,
+  focusElement,
+  setSuccessDialogOpen,
+}) {
   const removeDialog = reactive({ open: false, member: null })
   const removeConfirmButton = ref(null)
 
@@ -39,6 +50,7 @@ export function useRegistrationAdminActions({ liffStore, activityData, getActivi
     removeDialog.member = null
     const registration = registrations.value.find(item => item.id === member?._regId)
     if (member?._memberType !== 'guest' && !registration) return
+    const pageKey = getPageKey()
     try {
       await invokeRegistrationAction(liffStore, {
         action: 'admin-remove-member',
@@ -47,13 +59,19 @@ export function useRegistrationAdminActions({ liffStore, activityData, getActivi
         memberType: member._memberType,
         guestId: member._guestId,
       })
+    } catch {
+      if (pageKey === getPageKey()) {
+        setSuccessDialogOpen(true, { title: '移除成員失敗', copy: '請稍後再試。', buttonText: '確認' })
+      }
+      return
+    }
+
+    if (pageKey === getPageKey()) {
       try {
         await fetchRegistrations()
       } catch {
-        /* The snapshot marks itself stale. */
+        // The snapshot marks the current list stale after a failed read.
       }
-    } catch {
-      // Keep the current list when remove fails.
     }
   }
 

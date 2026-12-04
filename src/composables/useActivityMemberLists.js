@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { pickupGuestPriorityCutoff, priorityPromotedParticipants, sortPickupParticipants } from '~/utils/pickupPriority'
-import { seasonPlanCoversDate } from '~/utils/seasonPlan'
+import { normalizeSeasonPlan, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff } from '~/utils/seasonPlan'
 
 function formatRegistrationTime(isoString) {
   if (!isoString) return ''
@@ -70,7 +70,10 @@ function cancelledGuestEntry(reg, guest) {
 
 export function useActivityMemberLists({ activityData, activityType, resolvedDate, registrations, cancelledRegistrations, seasonRegistrations, memberGenders }) {
   // 季打成員只出現在自己方案涵蓋的場次，例如一季的人不會出現在後三個月。
-  const seasonRegistrationsForDate = computed(() => seasonRegistrations.value.filter(reg => seasonPlanCoversDate(reg.season_plan, resolvedDate.value, activityData.value?.dates)))
+  const quarterCutoff = computed(() => seasonQuarterCutoff(activityData.value?.dates))
+  const seasonRegistrationsForDate = computed(() =>
+    seasonRegistrations.value.filter(registration => seasonPlanCoversDateAtCutoff(normalizeSeasonPlan(registration.season_plan), resolvedDate.value, quarterCutoff.value))
+  )
 
   const memberList = computed(() => {
     const capacity = activityData.value?.single_capacity ?? Infinity
