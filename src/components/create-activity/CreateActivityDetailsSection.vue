@@ -1,5 +1,6 @@
 <script setup>
 import { INPUT_LIMITS } from '~/config/inputLimits'
+import UiDatePicker from '~/components/ui/UiDatePicker.vue'
 import UiInput from '~/components/ui/UiInput.vue'
 import UiMoneyField from '~/components/ui/UiMoneyField.vue'
 import UiTimeSelect from '~/components/ui/UiTimeSelect.vue'
@@ -9,29 +10,14 @@ defineProps({
     type: Object,
     required: true,
   },
-  selectedDates: {
-    type: Array,
-    required: true,
-  },
-  activityDatesValue: {
-    type: String,
-    required: true,
-  },
-  selectedDateText: {
-    type: String,
-    required: true,
-  },
-  selectedDateCountText: {
-    type: String,
-    required: true,
-  },
   isError: {
     type: Function,
     required: true,
   },
 })
 
-const emit = defineEmits(['clear-error', 'open-calendar'])
+const selectedDates = defineModel('selectedDates', { type: Array, required: true })
+const emit = defineEmits(['clear-error'])
 
 function getTextFieldError(value, maxLength, requiredMessage, maxLengthMessage) {
   return value.length > maxLength ? maxLengthMessage : requiredMessage
@@ -81,17 +67,7 @@ function getTextFieldError(value, maxLength, requiredMessage, maxLengthMessage) 
 
     <div class="field">
       <p class="field-label">日期（多選）</p>
-      <button
-        id="date-picker-button"
-        class="control-button"
-        :class="{ 'has-value': selectedDates.length > 0, 'is-error': isError('activityDates') }"
-        type="button"
-        @click="emit('open-calendar', 'activity')"
-      >
-        {{ selectedDateText }}
-      </button>
-      <input :value="activityDatesValue" name="activityDates" type="hidden" />
-      <p v-if="selectedDates.length > 0" class="date-count-note helper-note">{{ selectedDateCountText }}</p>
+      <UiDatePicker id="date-picker-button" v-model="selectedDates" name="activityDates" label="球局日期（多選）" :invalid="isError('activityDates')" />
     </div>
 
     <div class="field">
@@ -136,21 +112,9 @@ function getTextFieldError(value, maxLength, requiredMessage, maxLengthMessage) 
 </template>
 
 <style scoped>
-.helper-note {
-  margin: 0;
-  color: var(--secondary-500);
-  font-size: 13px;
-  line-height: 1.35;
-  font-weight: 400;
-}
-
 .fee-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-}
-
-#date-picker-button {
-  font-size: 15px;
 }
 </style>

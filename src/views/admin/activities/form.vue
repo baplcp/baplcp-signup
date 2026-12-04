@@ -1,14 +1,12 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useCreateActivityCalendar } from '~/composables/useCreateActivityCalendar'
 import { buildActivityPayload, populateActivityForm } from '~/utils/activityForm'
 import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 import { useCreateActivityPageForm } from '~/composables/useCreateActivityPageForm'
 import { clearSeasonsListCache } from '~/composables/useSeasonsListCache'
 import { createActivity, getActivity, updateActivity } from '~/services/activityService'
 import { useLiffStore } from '~/stores/liff'
-import CreateActivityCalendarDialog from '~/components/create-activity/CreateActivityCalendarDialog.vue'
 import CreateActivityDetailsSection from '~/components/create-activity/CreateActivityDetailsSection.vue'
 import CreateActivityPickupSection from '~/components/create-activity/CreateActivityPickupSection.vue'
 import UiAlertDialog from '~/components/ui/UiAlertDialog.vue'
@@ -38,9 +36,6 @@ const {
   isSeasonDisabledNoteAlert,
   capacityOptions,
   dayBeforeOptions,
-  activityDatesValue,
-  selectedDateText,
-  selectedDateCountText,
   isSeasonAvailabilityDisabled,
   seasonFee,
   seasonFeeDigits,
@@ -56,9 +51,6 @@ const {
   clearError,
   validateForm,
 } = useCreateActivityPageForm({ isPopulatingForm })
-
-const { calendarDays, isCalendarOpen, calendarTitle, currentCalendarSelectedValues, setVisibleMonthFromDate, openCalendar, closeCalendar, changeCalendarMonth, selectCalendarDate } =
-  useCreateActivityCalendar({ form, selectedDates, clearError })
 
 onMounted(async () => {
   await liffStore.initialize()
@@ -77,11 +69,6 @@ onMounted(async () => {
       selectedDates.value = data.dates || []
       seasonEnabled.value = data.season_enabled ?? true
       originalActivityDates.value = data.activityDates || []
-
-      const firstDate = selectedDates.value[0]
-      if (firstDate) {
-        setVisibleMonthFromDate(firstDate)
-      }
     } catch (err) {
       openCreateDialog({
         title: '載入失敗',
@@ -247,16 +234,7 @@ async function submitActivity() {
         <h1 class="page-title">{{ isEditMode ? '修改球局設定' : '建立新球局' }}</h1>
 
         <form id="create-activity-form" class="form-block" @submit.prevent="handleSubmitActivity">
-          <CreateActivityDetailsSection
-            :form="form"
-            :selected-dates="selectedDates"
-            :activity-dates-value="activityDatesValue"
-            :selected-date-text="selectedDateText"
-            :selected-date-count-text="selectedDateCountText"
-            :is-error="isError"
-            @clear-error="clearError"
-            @open-calendar="openCalendar"
-          />
+          <CreateActivityDetailsSection v-model:selected-dates="selectedDates" :form="form" :is-error="isError" @clear-error="clearError" />
 
           <div class="section-divider" aria-hidden="true"></div>
 
@@ -275,7 +253,6 @@ async function submitActivity() {
             :capacity-options="capacityOptions"
             :is-error="isError"
             @clear-error="clearError"
-            @open-calendar="openCalendar"
             @set-choice="setChoice"
             @toggle-season="toggleSeason"
             @toggle-late-season="toggleLateSeason"
@@ -293,16 +270,6 @@ async function submitActivity() {
         {{ isSubmitting ? (isEditMode ? '儲存中...' : '建立中...') : isEditMode ? '儲存設定' : '建立球局' }}
       </button>
     </div>
-
-    <CreateActivityCalendarDialog
-      :open="isCalendarOpen"
-      :title="calendarTitle"
-      :days="calendarDays"
-      :selected-values="currentCalendarSelectedValues"
-      @close="closeCalendar"
-      @change-month="changeCalendarMonth"
-      @select-date="selectCalendarDate"
-    />
 
     <UiAlertDialog
       :open="dialog.isOpen"

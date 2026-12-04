@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { createActivityFormDefaults, getActivityFormErrors } from '~/utils/activityForm'
-import { addTaiwanDays, formatTaiwanMonthDay } from '~/utils/taiwanDate'
+import { addTaiwanDays } from '~/utils/taiwanDate'
 import { SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_QUARTER, seasonPlanDates, seasonPlanMonthRange } from '~/utils/seasonPlan'
 
 const capacityOptions = ['unlimited', ...Array.from({ length: 18 }, (_, index) => String(index + 1))]
@@ -13,9 +13,6 @@ export function useCreateActivityPageForm({ isPopulatingForm }) {
   const isSeasonDisabledNoteAlert = ref(false)
   const errorFields = ref(new Set())
 
-  const activityDatesValue = computed(() => selectedDates.value.join(','))
-  const selectedDateText = computed(() => (selectedDates.value.length ? selectedDates.value.map(formatTaiwanMonthDay).join('、') : '請選擇日期'))
-  const selectedDateCountText = computed(() => `共 ${selectedDates.value.length} 次`)
   const isSeasonAvailabilityDisabled = computed(() => selectedDates.value.length > 0 && selectedDates.value.length < 4)
   const quarterDates = computed(() => seasonPlanDates(SEASON_PLAN_QUARTER, selectedDates.value))
   const lateQuarterDates = computed(() => seasonPlanDates(SEASON_PLAN_LATE_QUARTER, selectedDates.value))
@@ -107,9 +104,6 @@ export function useCreateActivityPageForm({ isPopulatingForm }) {
     isSeasonDisabledNoteAlert,
     capacityOptions,
     dayBeforeOptions,
-    activityDatesValue,
-    selectedDateText,
-    selectedDateCountText,
     isSeasonAvailabilityDisabled,
     seasonFee,
     seasonFeeDigits,
