@@ -37,7 +37,7 @@ test('announces members currently on leave when pickup registration opens', () =
 
   assert.deepEqual(buildOpenLeaveReminder(opening, page), {
     type: 'text',
-    text: '【臨打報名已開放】\n週日臨打\n日期：2026-11-08\n目前請假 2 人\n季打：小明、小華\n臨打：無\n已補位：無\n目前缺 7 人',
+    text: '【臨打報名狀況】\n週日臨打\n日期：2026-11-08\n目前請假 2 人\n季打：小明、小華\n臨打：無\n已補位：無\n目前缺 7 人',
   })
 })
 
@@ -50,7 +50,7 @@ test('lists pickup cancellations and confirmed replacements, excluding waitliste
       { display_name: '小華', is_self_registration: true, cancelled_at: null, created_at: '2026-11-07T01:00:00Z', guests: [{ name: '阿芳', created_at: '2026-11-07T02:00:00Z', cancelled_at: null }] },
     ],
   }
-  assert.equal(buildOpenLeaveReminder(opening, page).text, '【臨打報名已開放】\n週日臨打\n日期：2026-11-08\n目前請假 2 人\n季打：無\n臨打：小李、阿美\n已補位：小華\n目前缺 0 人')
+  assert.equal(buildOpenLeaveReminder(opening, page).text, '【臨打報名狀況】\n週日臨打\n日期：2026-11-08\n目前請假 2 人\n季打：無\n臨打：小李、阿美\n已補位：小華\n目前缺 0 人')
 })
 
 test('lists a guest-only registration as a replacement', () => {

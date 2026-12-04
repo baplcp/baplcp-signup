@@ -45,6 +45,9 @@
   --selected: var(--primary-100);
   --success-500: #17acba;
   --danger-500: #d14343;
+  --control-focus-border: rgba(87, 104, 255, 0.72);
+  --control-focus-ring: 0 0 0 3px rgba(87, 104, 255, 0.12);
+  --control-error-ring: 0 0 0 3px rgba(209, 67, 67, 0.12);
   --control-icon: #646a80;
   --overlay-32: rgba(0, 0, 0, 0.32);
   --overlay-40: rgba(0, 0, 0, 0.4);

@@ -1,5 +1,5 @@
 <script setup>
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
 import { getTaiwanWeekday } from '~/utils/taiwanDate'
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -34,13 +34,7 @@ function formatDate(dateStr) {
 </script>
 
 <template>
-  <AccessibleDialog
-    :open="open"
-    title="所有場次日期"
-    overlay-class="all-dates-overlay bottom-sheet-overlay phone-container modal-frame"
-    content-class="all-dates-sheet bottom-sheet"
-    @close="emit('close')"
-  >
+  <UiDialog :open="open" title="所有場次日期" overlay-class="all-dates-overlay bottom-sheet-overlay phone-container modal-frame" content-class="all-dates-sheet bottom-sheet" @close="emit('close')">
     <div class="all-dates-header">
       <h2 id="all-dates-title" class="all-dates-title">所有場次日期</h2>
       <span v-if="quarterCount > 0 && quarterCount < sessionCount" class="all-dates-count">
@@ -66,7 +60,7 @@ function formatDate(dateStr) {
     <div class="all-dates-actions">
       <button class="all-dates-close-btn" type="button" @click="emit('close')">關閉</button>
     </div>
-  </AccessibleDialog>
+  </UiDialog>
 </template>
 
 <style>

@@ -16,33 +16,6 @@ async function fetchSeasonSignupDates(activityId) {
   return data || []
 }
 
-async function hydrateActivityDates(activities, { includeActivityDateRecords = false } = {}) {
-  if (!activities?.length) return activities || []
-
-  const activityDates = await fetchActivityDates(activities.map(activity => activity.id))
-  const datesByActivityId = groupActivityDates(activityDates)
-  const activityDateRecordsByActivityId = includeActivityDateRecords
-    ? activityDates.reduce((recordsByActivityId, activityDate) => {
-        const records = recordsByActivityId.get(activityDate.season_id) || []
-        records.push(activityDate)
-        recordsByActivityId.set(activityDate.season_id, records)
-        return recordsByActivityId
-      }, new Map())
-    : null
-
-  return activities.map(activity => ({
-    ...activity,
-    dates: datesByActivityId.get(activity.id) || [],
-    ...(includeActivityDateRecords ? { activityDates: activityDateRecordsByActivityId.get(activity.id) || [] } : {}),
-  }))
-}
-
-async function fetchActivities(query, options) {
-  const { data, error } = await query
-  if (error) throw error
-  return hydrateActivityDates(data || [], options)
-}
-
 async function invokeActivityAdmin(liffStore, body) {
   const data = await invokeLineFunction(liffStore, 'activity-admin', body)
   return data?.data ?? data
@@ -79,28 +52,34 @@ export async function getActivity(id) {
   }
 }
 
+function withSessionCount({ activity_dates: activityDates, ...activity }) {
+  return { ...activity, sessionCount: activityDates?.[0]?.count ?? 0 }
+}
+
 export async function listManagedActivities() {
   const { data, error } = await supabase.from('seasons').select('id, title, activity_dates(count)').order('created_at', { ascending: false })
 
   if (error) throw error
 
-  return (data || []).map(({ activity_dates: activityDates, ...activity }) => ({
-    ...activity,
-    sessionCount: activityDates?.[0]?.count ?? 0,
-  }))
+  return (data || []).map(withSessionCount)
+}
+
+export async function listGroupActivitySessions(segment, { limit, cursor, now }) {
+  const { data, error } = await supabase.rpc('list_activities', {
+    p_segment: segment,
+    p_limit: limit,
+    p_now: now.toISOString(),
+    p_cursor_activity_date: cursor?.activity_date ?? null,
+    p_cursor_created_at: cursor?.activity_created_at ?? null,
+    p_cursor_activity_date_id: cursor?.activity_date_id ?? null,
+  })
+  if (error) throw error
+  return data || []
 }
 
 export async function getLatestActivitySession(now = new Date()) {
-  const { data, error } = await supabase.rpc('list_activities', {
-    p_segment: 'upcoming',
-    p_limit: 1,
-    p_now: now.toISOString(),
-    p_cursor_activity_date: null,
-    p_cursor_created_at: null,
-    p_cursor_activity_date_id: null,
-  })
-  if (error) throw error
-  return data?.[0] || null
+  const [session] = await listGroupActivitySessions('upcoming', { limit: 1, now })
+  return session ?? null
 }
 
 export async function listSeasonActivities() {
@@ -112,14 +91,16 @@ export async function listSeasonActivities() {
 
   if (error) throw error
 
-  return (data || []).map(({ activity_dates: activityDates, ...activity }) => ({
-    ...activity,
-    sessionCount: activityDates?.[0]?.count ?? 0,
-  }))
+  return (data || []).map(withSessionCount)
 }
 
 export async function listSeasonActivitiesForRefund() {
-  return fetchActivities(supabase.from('seasons').select('id, title, season_fee_per_session').eq('season_enabled', true).order('created_at', { ascending: false }))
+  const { data, error } = await supabase.from('seasons').select('id, title, season_fee_per_session').eq('season_enabled', true).order('created_at', { ascending: false })
+  if (error) throw error
+
+  const activities = data || []
+  const datesByActivityId = groupActivityDates(await fetchActivityDates(activities.map(activity => activity.id)))
+  return activities.map(activity => ({ ...activity, dates: datesByActivityId.get(activity.id) || [] }))
 }
 
 export async function getActivityPage(activityId, activityDateId = null) {

@@ -1,15 +1,15 @@
 <script setup>
 import GroupActiveCard from '~/components/group-list/GroupActiveCard.vue'
 import GroupEventSection from '~/components/group-list/GroupEventSection.vue'
-import GroupSegmentTabs from '~/components/group-list/GroupSegmentTabs.vue'
-import PageFeedback from '~/components/PageFeedback.vue'
+import UiFeedback from '~/components/ui/UiFeedback.vue'
+import UiSegmentedControl from '~/components/ui/UiSegmentedControl.vue'
 import { useGroupListPage } from '~/composables/useGroupListPage'
 
 defineOptions({ name: 'ActivitiesListPage' })
 
 const groupListPage = useGroupListPage()
 const { activeSegment, segmentTabs, isLoading, loadError, latestActivity } = groupListPage
-const { upcomingActivities, endedActivities, visibleUpcomingActivities, visibleEndedActivities } = groupListPage
+const { visibleUpcomingActivities, visibleEndedActivities } = groupListPage
 const { hasMoreUpcoming, hasMoreEnded, isLoadingUpcomingMore, isLoadingEndedMore, upcomingLoadError, endedLoadError } = groupListPage
 const { setSegment, isSegmentActive, isSegmentVisible, loadMoreUpcoming, loadMoreEnded, refreshActivities } = groupListPage
 </script>
@@ -20,7 +20,7 @@ const { setSegment, isSegmentActive, isSegmentVisible, loadMoreUpcoming, loadMor
       <h1 class="page-title">已發起的球局</h1>
     </div>
 
-    <GroupSegmentTabs :items="segmentTabs" :active-segment="activeSegment" @change="setSegment" />
+    <UiSegmentedControl :items="segmentTabs" :model-value="activeSegment" aria-label="球局分類" @update:model-value="setSegment" />
 
     <template v-if="!isLoading && !loadError">
       <h2 v-show="isSegmentVisible('latest')" class="section-title" id="latest-section">最新球局</h2>
@@ -34,7 +34,7 @@ const { setSegment, isSegmentActive, isSegmentVisible, loadMoreUpcoming, loadMor
         :location="latestActivity.location"
         :to="latestActivity.to"
       />
-      <PageFeedback v-else-if="isSegmentVisible('latest')" kind="empty" message="目前沒有即將到來的球局" />
+      <UiFeedback v-else-if="isSegmentVisible('latest')" kind="empty" message="目前沒有即將到來的球局" />
 
       <GroupEventSection
         v-show="isSegmentVisible('upcoming')"
@@ -72,8 +72,8 @@ const { setSegment, isSegmentActive, isSegmentVisible, loadMoreUpcoming, loadMor
       />
     </template>
 
-    <PageFeedback v-if="isLoading" kind="loading" message="載入中…" />
-    <PageFeedback v-else-if="loadError" kind="error" message="無法載入球局資料，請確認網路後再試一次。" @retry="refreshActivities" />
+    <UiFeedback v-if="isLoading" kind="loading" message="載入中…" />
+    <UiFeedback v-else-if="loadError" kind="error" message="無法載入球局資料，請確認網路後再試一次。" @retry="refreshActivities" />
   </main>
 </template>
 

@@ -1,10 +1,12 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import PageFeedback from '~/components/PageFeedback.vue'
+import UiFeedback from '~/components/ui/UiFeedback.vue'
+import UiSegmentedControl from '~/components/ui/UiSegmentedControl.vue'
 import { getActivity } from '~/services/activityService'
 import { listSeasonRegistrations } from '~/services/registrationService'
-import { seasonPlanCoversDate } from '~/utils/seasonPlan'
+import { normalizeSeasonPlan, seasonFeePerSession, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff } from '~/utils/seasonPlan'
+import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 
 const route = useRoute()
 const activityId = Number(route.params.id)
@@ -28,45 +30,39 @@ const activeQuarters = computed(() => {
   return QUARTER_DEFS.filter(q => q.months.some(m => months.has(m)))
 })
 
+const quarterOptions = computed(() => activeQuarters.value.map(({ label }, index) => ({ label, value: index })))
 const selectedMonths = computed(() => activeQuarters.value[selectedQuarterIndex.value]?.months ?? [])
+const quarterCutoff = computed(() => seasonQuarterCutoff(activity.value?.dates))
 
 const membersWithLeave = computed(() => {
   if (!activity.value) return []
 
-  const quarterFeePerSession = activity.value.season_fee_per_session ?? 0
-  const halfYearFeePerSession = activity.value.season_half_year_fee_per_session ?? 0
+  const months = selectedMonths.value
+  const cutoff = quarterCutoff.value
+  const members = []
 
-  return registrations.value
-    .map(reg => {
-      // 半年打與一季打的單次費用不同，退費需依成員報名的方案計算
-      const feePerSession = reg.season_plan === 'half-year' ? halfYearFeePerSession : quarterFeePerSession
-      const allLeaveDates = Array.isArray(reg.leave_dates) ? reg.leave_dates : []
-      // 只退成員方案涵蓋的場次，一季的人不會有後三個月的退費
-      const leaveDates = allLeaveDates.filter(d => {
-        const month = Number(d.split('-')[1])
-        return selectedMonths.value.includes(month) && seasonPlanCoversDate(reg.season_plan, d, activity.value?.dates)
-      })
-      const leaveCount = leaveDates.length
-      const refundAmount = leaveCount * feePerSession
+  for (const registration of registrations.value) {
+    if (!Array.isArray(registration.leave_dates)) continue
 
-      const formattedDates = leaveDates
-        .slice()
-        .sort()
-        .map(d => {
-          const [, m, day] = d.split('-')
-          return `${Number(m)}/${Number(day)}`
-        })
-
-      return {
-        userId: reg.user_id,
-        displayName: reg.display_name || '—',
-        leaveCount,
-        refundAmount,
-        formattedDates,
-      }
+    const plan = normalizeSeasonPlan(registration.season_plan)
+    // 退費只計入所選季度內、且由該成員方案涵蓋的請假日期。
+    const leaveDates = registration.leave_dates.filter(date => {
+      const month = Number(date.split('-')[1])
+      return months.includes(month) && seasonPlanCoversDateAtCutoff(plan, date, cutoff)
     })
-    .filter(m => m.leaveCount > 0)
-    .sort((a, b) => b.refundAmount - a.refundAmount)
+    if (!leaveDates.length) continue
+
+    const fee = seasonFeePerSession(plan, activity.value)
+    const formattedDates = leaveDates.sort().map(formatTaiwanMonthDay)
+    members.push({
+      userId: registration.user_id,
+      displayName: registration.display_name || '—',
+      leaveCount: leaveDates.length,
+      refundAmount: leaveDates.length * (fee ?? 0),
+      formattedDates,
+    })
+  }
+  return members.sort((a, b) => b.refundAmount - a.refundAmount)
 })
 
 const totalRefund = computed(() => membersWithLeave.value.reduce((sum, m) => sum + m.refundAmount, 0))
@@ -99,11 +95,7 @@ onMounted(loadRefundDetail)
     </div>
 
     <template v-if="!isLoading && !loadError">
-      <div v-if="activeQuarters.length > 1" class="segment-tabs">
-        <button v-for="(q, i) in activeQuarters" :key="q.label" class="segment-tab" :class="{ 'is-active': selectedQuarterIndex === i }" type="button" @click="selectedQuarterIndex = i">
-          {{ q.label }}
-        </button>
-      </div>
+      <UiSegmentedControl v-if="quarterOptions.length > 1" v-model="selectedQuarterIndex" :items="quarterOptions" variant="filled" aria-label="退款季度" />
 
       <div class="summary-bar">
         <div class="stat-label">應退總額</div>
@@ -125,11 +117,11 @@ onMounted(loadRefundDetail)
           </div>
         </div>
       </div>
-      <PageFeedback v-else kind="empty" message="本季目前沒有成員請假" />
+      <UiFeedback v-else kind="empty" message="本季目前沒有成員請假" />
     </template>
 
-    <PageFeedback v-if="isLoading" kind="loading" message="載入中…" />
-    <PageFeedback v-else-if="loadError" kind="error" message="無法載入退費資料，請確認網路後再試一次。" @retry="loadRefundDetail" />
+    <UiFeedback v-if="isLoading" kind="loading" message="載入中…" />
+    <UiFeedback v-else-if="loadError" kind="error" message="無法載入退費資料，請確認網路後再試一次。" @retry="loadRefundDetail" />
   </main>
 </template>
 
@@ -151,38 +143,6 @@ onMounted(loadRefundDetail)
   letter-spacing: 0.48px;
   font-weight: 700;
   color: var(--text);
-}
-
-.segment-tabs {
-  display: flex;
-  background: rgba(16, 24, 64, 0.06);
-  border-radius: 10px;
-  padding: 3px;
-  margin-bottom: 16px;
-  gap: 2px;
-}
-
-.segment-tab {
-  flex: 1;
-  padding: 7px 4px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--muted-soft, #8f95b2);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition:
-    background 0.18s,
-    color 0.18s;
-  white-space: nowrap;
-}
-
-.segment-tab.is-active {
-  background: #fff;
-  color: var(--text);
-  font-weight: 500;
-  box-shadow: 0 1px 3px rgba(16, 24, 64, 0.1);
 }
 
 .summary-bar {

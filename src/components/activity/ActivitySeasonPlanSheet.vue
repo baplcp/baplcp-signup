@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
 
 // plans 來自 useActiveActivityViewModels，含已截止或已開打的方案：
 // 這些方案要看得到但不能選，使用者才知道它存在、為什麼不能報。
@@ -53,7 +53,7 @@ function confirm() {
 </script>
 
 <template>
-  <AccessibleDialog :open="open" :title="title" overlay-class="plan-overlay sliding-sheet-overlay phone-container modal-frame" content-class="plan-sheet sliding-sheet" @close="emit('close')">
+  <UiDialog :open="open" :title="title" overlay-class="plan-overlay sliding-sheet-overlay phone-container modal-frame" content-class="plan-sheet sliding-sheet" @close="emit('close')">
     <div class="drag-handle" aria-hidden="true"></div>
     <h2 id="plan-sheet-title" class="plan-title">{{ title }}</h2>
 
@@ -84,7 +84,7 @@ function confirm() {
     </div>
 
     <button class="plan-confirm" type="button" :disabled="!selectedPlan" @click="confirm">確認報名</button>
-  </AccessibleDialog>
+  </UiDialog>
 </template>
 
 <style>

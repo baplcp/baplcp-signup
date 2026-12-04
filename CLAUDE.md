@@ -11,11 +11,11 @@
 - Vue `3.5`、Vue Router `5`、Pinia `4`，以 JavaScript 撰寫前端。
 - Vite `8` 與 `@vitejs/plugin-vue`；`vite-plugin-vue-devtools` 僅供開發使用。
 - 樣式是專案自有 CSS 設計系統（`src/assets/styles/`），不是 Tailwind。
-- UI 基元可使用 `reka-ui`；現有對話框優先沿用 `AccessibleDialog.vue`、`ConfirmDialog.vue` 與共用 CSS class。
+- 新增或調整跨頁 UI、對話框與表單元件時，參閱 [共用 UI 元件](src/components/ui/README.md)。
 - LINE 身份整合使用 LIFF `2.31`；非 LINE WebView 走 LINE OAuth code exchange。
 - Supabase JS `2`：瀏覽器 anon client、PostgreSQL/RLS/RPC，以及 Deno Edge Functions。
 - Edge Functions 以 TypeScript 與 Deno 執行，輸入驗證使用 Zod `4`。
-- Prettier 是唯一已設定的格式化工具；沒有 lint、typecheck 或前端測試 script。
+- Prettier 是專案的格式化工具。
 
 Node 版本由 CI 使用 Node 24；依賴鎖定於 `package-lock.json`。
 
@@ -125,7 +125,7 @@ npm run build        # production build
 npm run build:dev    # development-mode build
 ```
 
-- 本專案沒有 `test`、`lint` 或 `typecheck` npm script。不要假設它們存在。
+- 驗證指令以 `package.json` 的 scripts 為準。
 - Edge Function 單元測試使用 Deno，例如 `deno test supabase/functions/_shared/input-validation.test.ts`；對應到變更的單一測試檔優先於整包執行。
 - 一般前端／文件修改不需要執行 build。若需驗證，採最小相關檢查；執行全量格式化或 build 前先說明原因。
 - 使用 `npm run format` 前須明確知道它會重寫整個 repo；只改少量 JS／Vue 時，優先格式化相關檔案。

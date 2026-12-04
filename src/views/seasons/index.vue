@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import GroupEventRow from '~/components/group-list/GroupEventRow.vue'
-import PageFeedback from '~/components/PageFeedback.vue'
+import UiFeedback from '~/components/ui/UiFeedback.vue'
 import { listSeasonActivities } from '~/services/activityService'
 import { parseTaiwanDateTime } from '~/utils/taiwanDate'
 
@@ -57,10 +57,10 @@ onMounted(async () => {
           framed
         />
       </div>
-      <PageFeedback v-else kind="empty" message="目前沒有開放中的季打報名" />
+      <UiFeedback v-else kind="empty" message="目前沒有開放中的季打報名" />
     </template>
 
-    <PageFeedback v-if="isLoading" kind="loading" message="載入中…" />
+    <UiFeedback v-if="isLoading" kind="loading" message="載入中…" />
   </main>
 </template>
 

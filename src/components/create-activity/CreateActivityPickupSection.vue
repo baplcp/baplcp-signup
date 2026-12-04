@@ -1,9 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 import { INPUT_LIMITS } from '~/config/inputLimits'
+import { parseDaysBefore } from '~/utils/activityForm'
 import { addTaiwanDays, getTaiwanDateString, getTaiwanWeekday, parseTaiwanDate } from '~/utils/taiwanDate'
-import CreateActivityChoiceCard from './CreateActivityChoiceCard.vue'
-import CreateActivityTimeSelect from './CreateActivityTimeSelect.vue'
+import UiChoiceCard from '~/components/ui/UiChoiceCard.vue'
+import UiInput from '~/components/ui/UiInput.vue'
+import UiTimeSelect from '~/components/ui/UiTimeSelect.vue'
 
 const props = defineProps({
   form: {
@@ -18,17 +20,13 @@ const props = defineProps({
     type: Array,
     required: true,
   },
-  timeOptions: {
-    type: Array,
-    required: true,
-  },
   isError: {
     type: Function,
     required: true,
   },
 })
 
-const emit = defineEmits(['clear-error', 'open-time-picker', 'set-choice'])
+const emit = defineEmits(['clear-error', 'set-choice'])
 
 function isChoiceActive(field, value) {
   return props.form[field] === value
@@ -38,31 +36,25 @@ function isChoiceCondensed(field) {
   return props.form[field] === 'unlimited'
 }
 
-function openPickupCloseTimePicker() {
+function confirmPickupCloseTime() {
   emit('set-choice', 'deadlineType', 'custom')
-  emit('open-time-picker', 'pickupCloseTime')
+  emit('clear-error', 'pickupCloseTime')
 }
 
-function openReminderTimePicker() {
+function confirmReminderTime() {
   emit('set-choice', 'reminderEnabled', 'enabled')
-  emit('open-time-picker', 'reminderTime')
-}
-
-function parseDaysBefore(raw) {
-  const match = (raw || '').match(/(\d+)/)
-  return match ? parseInt(match[1], 10) : null
+  emit('clear-error', 'reminderTime')
 }
 
 const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六']
+const sortedDates = computed(() => [...props.selectedDates].sort())
 
 function calcNextDateHint(daysBefore, timeStr) {
   if (daysBefore === null || !timeStr || !props.selectedDates.length) return null
 
   const today = parseTaiwanDate(getTaiwanDateString())
 
-  const sorted = [...props.selectedDates].sort()
-
-  for (const dateStr of sorted) {
+  for (const dateStr of sortedDates.value) {
     const targetDate = addTaiwanDays(dateStr, -daysBefore)
     const target = parseTaiwanDate(targetDate)
     if (target >= today) {
@@ -86,15 +78,14 @@ const nextReminderHint = computed(() => {
 
     <label class="field">
       <span class="field-label">通知標題</span>
-      <input
+      <UiInput
         v-model="form.pickupLabel"
         name="pickupLabel"
         type="text"
         autocomplete="off"
         placeholder="例：週日臨打報名"
         :maxlength="INPUT_LIMITS.pickupLabel"
-        :class="{ 'is-error': isError('pickupLabel') }"
-        :aria-invalid="isError('pickupLabel')"
+        :invalid="isError('pickupLabel')"
         aria-describedby="pickup-label-limit"
         @input="emit('clear-error', 'pickupLabel')"
       />
@@ -118,14 +109,13 @@ const nextReminderHint = computed(() => {
           </select>
         </span>
         <span class="inline-text">的</span>
-        <CreateActivityTimeSelect
+        <UiTimeSelect
           v-model="form.pickupOpenTime"
           name="pickupOpenTime"
+          label="臨打開放時間"
           placeholder="幾點"
-          :options="timeOptions"
-          :has-error="isError('pickupOpenTime')"
-          @open="emit('open-time-picker', 'pickupOpenTime')"
-          @clear-error="emit('clear-error', 'pickupOpenTime')"
+          :invalid="isError('pickupOpenTime')"
+          @confirm="emit('clear-error', 'pickupOpenTime')"
         />
       </div>
       <p v-if="nextPickupOpenHint" class="next-hint">下次將於 {{ nextPickupOpenHint }} 開放</p>
@@ -134,19 +124,14 @@ const nextReminderHint = computed(() => {
     <div class="field">
       <p class="field-label"><strong>截止時間</strong></p>
       <div class="choice-stack">
-        <CreateActivityChoiceCard
+        <UiChoiceCard
           :active="isChoiceActive('deadlineType', 'unlimited')"
           :condensed="isChoiceCondensed('deadlineType')"
           title="不限時間"
           copy="活動開始前皆可報名"
           @select="emit('set-choice', 'deadlineType', 'unlimited')"
         />
-        <CreateActivityChoiceCard
-          :active="isChoiceActive('deadlineType', 'custom')"
-          :condensed="isChoiceCondensed('deadlineType')"
-          title="設定截止時間"
-          @select="emit('set-choice', 'deadlineType', 'custom')"
-        >
+        <UiChoiceCard :active="isChoiceActive('deadlineType', 'custom')" :condensed="isChoiceCondensed('deadlineType')" title="設定截止時間" @select="emit('set-choice', 'deadlineType', 'custom')">
           <span class="choice-rule">
             <span>每次活動</span>
             <span class="select-wrap" @click.stop="emit('set-choice', 'deadlineType', 'custom')">
@@ -161,17 +146,9 @@ const nextReminderHint = computed(() => {
               </select>
             </span>
             <span>的</span>
-            <CreateActivityTimeSelect
-              v-model="form.pickupCloseTime"
-              name="pickupCloseTime"
-              placeholder="幾點"
-              :options="timeOptions"
-              :has-error="isError('pickupCloseTime')"
-              @open="openPickupCloseTimePicker"
-              @clear-error="emit('clear-error', 'pickupCloseTime')"
-            />
+            <UiTimeSelect v-model="form.pickupCloseTime" name="pickupCloseTime" label="臨打截止時間" placeholder="幾點" :invalid="isError('pickupCloseTime')" @confirm="confirmPickupCloseTime" />
           </span>
-        </CreateActivityChoiceCard>
+        </UiChoiceCard>
       </div>
       <input v-model="form.deadlineType" name="deadlineType" type="hidden" />
     </div>
@@ -179,14 +156,14 @@ const nextReminderHint = computed(() => {
     <div class="field">
       <p class="field-label">活動前提醒</p>
       <div class="choice-stack">
-        <CreateActivityChoiceCard
+        <UiChoiceCard
           :active="isChoiceActive('reminderEnabled', 'disabled')"
           :condensed="form.reminderEnabled === 'disabled'"
           title="不提醒"
           copy="活動前不發送報名成功提醒"
           @select="emit('set-choice', 'reminderEnabled', 'disabled')"
         />
-        <CreateActivityChoiceCard :active="isChoiceActive('reminderEnabled', 'enabled')" :condensed="false" title="發送提醒" @select="emit('set-choice', 'reminderEnabled', 'enabled')">
+        <UiChoiceCard :active="isChoiceActive('reminderEnabled', 'enabled')" :condensed="false" title="發送提醒" @select="emit('set-choice', 'reminderEnabled', 'enabled')">
           <span class="choice-rule">
             <span>每次活動</span>
             <span class="select-wrap" @click.stop="emit('set-choice', 'reminderEnabled', 'enabled')">
@@ -202,19 +179,11 @@ const nextReminderHint = computed(() => {
               </select>
             </span>
             <span>的</span>
-            <CreateActivityTimeSelect
-              v-model="form.reminderTime"
-              name="reminderTime"
-              placeholder="幾點"
-              :options="timeOptions"
-              :has-error="isError('reminderTime')"
-              @open="openReminderTimePicker"
-              @clear-error="emit('clear-error', 'reminderTime')"
-            />
+            <UiTimeSelect v-model="form.reminderTime" name="reminderTime" label="活動前提醒時間" placeholder="幾點" hour-only :invalid="isError('reminderTime')" @confirm="confirmReminderTime" />
             <span>發送</span>
           </span>
           <p v-if="nextReminderHint" class="next-hint next-hint--in-card">下次將於 {{ nextReminderHint }} 發送</p>
-        </CreateActivityChoiceCard>
+        </UiChoiceCard>
       </div>
     </div>
   </section>

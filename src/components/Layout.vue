@@ -2,7 +2,7 @@
 import { ref, computed, nextTick, watch, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiffStore } from '~/stores/liff'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -135,7 +135,7 @@ watch(isApprovalPending, async pending => {
           <path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
-      <RouterLink :to="{ name: 'home' }" class="brand" aria-label="回到首頁 BAPLCP"></RouterLink>
+      <RouterLink :to="{ name: 'home' }" class="brand" aria-label="回到首頁 BAPLCP" />
       <span id="nav-extra"></span>
       <button @click="toggleMenu" class="menu-btn" type="button" :aria-label="isMenuOpen ? '關閉選單' : '開啟選單'" aria-haspopup="dialog" :aria-expanded="isMenuOpen">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -143,7 +143,7 @@ watch(isApprovalPending, async pending => {
         </svg>
       </button>
 
-      <AccessibleDialog
+      <UiDialog
         :open="isMenuOpen"
         :unmount-on-hide="true"
         title="選單"
@@ -153,9 +153,7 @@ watch(isApprovalPending, async pending => {
         @close="closeMenu"
       >
         <div class="drawer-profile">
-          <!-- 已登入：顯示 LINE 頭像或 cookie 備用圖 -->
           <img v-if="liffStore.userId" class="drawer-avatar" :src="liffStore.pictureUrl || defaultAvatar" alt="" />
-          <!-- 未登入：灰色人頭預設圖 -->
           <span v-else class="drawer-avatar drawer-avatar--guest" aria-hidden="true">
             <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
               <circle cx="32" cy="32" fill="#edeff5" r="31" />
@@ -167,7 +165,6 @@ watch(isApprovalPending, async pending => {
           </span>
           <div class="drawer-user-stack">
             <p class="drawer-user" id="drawer-user-name">{{ liffStore.displayName || '訪客' }}</p>
-            <!-- 未登入：請先登入 badge -->
             <span v-if="!liffStore.userId" class="drawer-role is-guest">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8" />
@@ -175,7 +172,6 @@ watch(isApprovalPending, async pending => {
               </svg>
               <span>請先登入</span>
             </span>
-            <!-- 季打身份 badge -->
             <span v-if="liffStore.isSeason" class="drawer-role is-season">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" />
@@ -185,19 +181,15 @@ watch(isApprovalPending, async pending => {
               </svg>
               <span>黃金季打</span>
             </span>
-            <!-- 已登入：顯示對應身份 badge -->
             <span v-else class="drawer-role" :class="roleConfig.modifier">
-              <!-- organizer: 皇冠 -->
               <svg v-if="liffStore.role === 'organizer'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M4.5 19H19.5V21H4.5V19Z" fill="currentColor" />
                 <path d="M5.5 17L4 7.5L8.5 11L12 5L15.5 11L20 7.5L18.5 17H5.5Z" fill="currentColor" />
               </svg>
-              <!-- engineer: 程式碼括號 -->
               <svg v-else-if="liffStore.role === 'engineer'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M8 6L2 12L8 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                 <path d="M16 6L22 12L16 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <!-- member: 人像 -->
               <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8" />
                 <path d="M4.5 19.5C4.5 16.186 7.686 13.5 12 13.5C16.314 13.5 19.5 16.186 19.5 19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
@@ -258,7 +250,7 @@ watch(isApprovalPending, async pending => {
         <div class="drawer-footer">
           <RouterLink v-if="isOrganizer" @click="closeMenu" class="drawer-create-button" :to="{ name: 'admin-activity-create' }">建立新球局</RouterLink>
         </div>
-      </AccessibleDialog>
+      </UiDialog>
     </header>
 
     <div v-if="isAwaitingAuth" class="auth-wall" aria-live="polite">
@@ -732,11 +724,6 @@ watch(isApprovalPending, async pending => {
 
 .drawer-section-title--admin {
   color: #c79051;
-}
-
-.drawer-divider {
-  height: 1px;
-  background: #edeff5;
 }
 
 .drawer-footer {

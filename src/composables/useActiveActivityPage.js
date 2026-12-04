@@ -108,6 +108,7 @@ export function useActiveActivityPage() {
     liffStore,
     activityData,
     getActivityId: () => route.params.id,
+    getPageKey: snapshot.getPageKey,
     registrations,
     fetchRegistrations: snapshot.refresh,
     updatePayment: snapshot.updatePayment,
@@ -144,6 +145,7 @@ export function useActiveActivityPage() {
         season: isSeasonSignupPage.value,
       })
       if (!loaded) return
+      nowTick.value = new Date()
       nowTickInterval = setInterval(() => {
         nowTick.value = new Date()
       }, 1000)
@@ -162,7 +164,15 @@ export function useActiveActivityPage() {
 
   onMounted(() => {
     loadActivityPage()
-    stopRouteWatch = watch(() => [route.params.id, route.params.activityDateId, isSeasonSignupPage.value], loadActivityPage)
+    stopRouteWatch = watch([() => route.params.id, () => route.params.activityDateId, isSeasonSignupPage], () => {
+      signupInteraction.setSignupOpen(false, { restoreFocus: false })
+      signupInteraction.seasonPlanOpen.value = false
+      signupInteraction.seasonCancelOpen.value = false
+      signupInteraction.leaveConfirmOpen.value = false
+      registrationAdminActions.cancelRemove()
+      showAllDatesDialog.value = false
+      void loadActivityPage()
+    })
   })
 
   onUnmounted(() => {

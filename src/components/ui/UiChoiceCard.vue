@@ -8,6 +8,10 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
   title: {
     type: String,
     required: true,
@@ -23,7 +27,7 @@ const emit = defineEmits(['select'])
 
 <template>
   <div class="choice-card" :class="{ 'is-active': active, 'is-condensed': condensed, 'has-extra': !!$slots.default }">
-    <button class="choice-select" type="button" :aria-pressed="active" @click="emit('select')">
+    <button class="choice-select" type="button" :aria-pressed="active" :disabled="disabled" @click="emit('select')">
       <span class="radio-mark" aria-hidden="true"></span>
       <span class="choice-content">
         <span class="choice-title">{{ title }}</span>

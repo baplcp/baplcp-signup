@@ -95,7 +95,7 @@ const router = createRouter({
   routes: [...publicRoutes, ...adminRoutes, fallbackRoute],
 })
 
-let pendingInAppFrom = null
+const inAppOrigins = new WeakMap()
 
 function getRouteFallback(path) {
   return typeof path === 'string' && path.startsWith('/') ? path : '/'
@@ -108,15 +108,8 @@ router.beforeEach(async (to, from) => {
     if (liffStore.role !== 'organizer') return { name: 'home' }
   }
 
-  if (from === START_LOCATION) {
-    pendingInAppFrom = null
-    return
-  }
-
-  pendingInAppFrom = {
-    path: from.fullPath,
-    fallback: getRouteFallback(history.state?.__inAppFrom),
-  }
+  if (from === START_LOCATION) return
+  inAppOrigins.set(to, getRouteFallback(history.state?.__inAppFrom))
 })
 
 router.afterEach((to, from, failure) => {
@@ -125,20 +118,17 @@ router.afterEach((to, from, failure) => {
   if (history.state?.__skipInAppFromUpdate) {
     const { __skipInAppFromUpdate, ...state } = history.state
     history.replaceState(state, '')
-    pendingInAppFrom = null
     return
   }
 
   history.replaceState(
     {
       ...history.state,
-      __inAppFrom: pendingInAppFrom?.path ?? from.fullPath,
-      __inAppFallbackFrom: pendingInAppFrom?.fallback ?? '/',
+      __inAppFrom: from.fullPath,
+      __inAppFallbackFrom: inAppOrigins.get(to) ?? '/',
     },
     ''
   )
-
-  pendingInAppFrom = null
 })
 
 export default router

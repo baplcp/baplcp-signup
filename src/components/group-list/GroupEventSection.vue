@@ -1,6 +1,6 @@
 <script setup>
 import GroupEventRow from './GroupEventRow.vue'
-import PageFeedback from '~/components/PageFeedback.vue'
+import UiFeedback from '~/components/ui/UiFeedback.vue'
 
 defineProps({
   title: {
@@ -79,9 +79,9 @@ defineEmits(['more', 'load-more'])
         :framed="rowFramed"
         :inset="rowInset"
       />
-      <PageFeedback v-if="totalCount === 0 && !loadError" kind="empty" :message="emptyText" />
+      <UiFeedback v-if="totalCount === 0 && !loadError" kind="empty" :message="emptyText" />
     </div>
-    <PageFeedback v-if="loadError" kind="error" message="無法載入更多球局，請確認網路後再試一次。" @retry="$emit('load-more')" />
+    <UiFeedback v-if="loadError" kind="error" message="無法載入更多球局，請確認網路後再試一次。" @retry="$emit('load-more')" />
     <button v-else-if="hasMore" class="load-more-button" type="button" :disabled="isLoadingMore" @click="$emit('load-more')">
       {{ isLoadingMore ? '載入中…' : '載入更多' }}
     </button>

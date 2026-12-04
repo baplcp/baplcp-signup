@@ -1,7 +1,8 @@
 <script setup>
 import ActivityAllDatesDialog from '~/components/activity/ActivityAllDatesDialog.vue'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
-import ConfirmDialog from '~/components/activity/ConfirmDialog.vue'
+import UiAlertDialog from '~/components/ui/UiAlertDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
+import UiConfirmDialog from '~/components/ui/UiConfirmDialog.vue'
 import ActivityMemberSection from '~/components/activity/ActivityMemberSection.vue'
 import ActivityMemberSubList from '~/components/activity/ActivityMemberSubList.vue'
 import ActivitySeasonPlanSheet from '~/components/activity/ActivitySeasonPlanSheet.vue'
@@ -128,28 +129,22 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
       @submit="actions.submitSignup"
     />
 
-    <AccessibleDialog
+    <UiAlertDialog
       :open="dialogs.successDialog.open"
       :title="dialogs.successDialog.title"
-      overlay-class="success-dialog-overlay shared-dialog-overlay"
-      content-class="success-dialog shared-dialog"
+      :copy="dialogs.successDialog.copy"
+      :confirm-text="dialogs.successDialog.buttonText"
+      :confirm-button-ref="elementRefs.successDialogButton"
       z-index="var(--layer-dialog)"
       :close-on-outside="false"
       @close="actions.closeSuccessDialog"
-    >
-      <h2 class="success-dialog-title shared-dialog-title" id="success-dialog-title">{{ dialogs.successDialog.title }}</h2>
-      <p class="success-dialog-copy shared-dialog-copy">{{ dialogs.successDialog.copy }}</p>
-      <button :ref="elementRefs.successDialogButton" class="success-dialog-button shared-dialog-button" type="button" @click="actions.handleDialogButtonClick">
-        {{ dialogs.successDialog.buttonText }}
-      </button>
-    </AccessibleDialog>
+      @confirm="actions.handleDialogButtonClick"
+    />
 
-    <ConfirmDialog
+    <UiConfirmDialog
       :open="dialogs.removeDialog.open"
-      dialog-id="remove-dialog-title"
       title="確認移除成員？"
       :copy="`確定要將「${dialogs.removeDialog.member?.name ?? ''}」從名單中移除嗎？此操作無法復原。`"
-      cancel-aria-label="取消移除"
       confirm-text="確認移除"
       tone="danger"
       z-index="calc(var(--layer-dialog) + 1)"
@@ -158,12 +153,10 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
       @confirm="actions.confirmRemove"
     />
 
-    <ConfirmDialog
+    <UiConfirmDialog
       :open="dialogs.leaveConfirmOpen"
-      dialog-id="leave-confirm-dialog-title"
       title="確定要請假嗎？"
       copy="你已將「我」的人數按到 0，送出報名後這場將會記為請假，名額會釋出給臨打。確定要繼續嗎？"
-      cancel-aria-label="取消請假"
       confirm-text="確認請假"
       tone="warning"
       z-index="var(--layer-detail-dialog)"
@@ -180,8 +173,7 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
       @confirm="actions.handleSeasonPlanConfirm"
     />
 
-    <!-- 取消季打報名確認 sheet -->
-    <AccessibleDialog
+    <UiDialog
       :open="dialogs.seasonCancelOpen"
       :title="`確認取消${dialogs.seasonCancelPlanLabel}報名？`"
       overlay-class="season-cancel-overlay bottom-sheet-overlay phone-container modal-frame"
@@ -194,7 +186,7 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
         <button class="season-cancel-btn is-muted" type="button" @click="dialogs.seasonCancelOpen = false">保留報名</button>
         <button class="season-cancel-btn is-danger" type="button" @click="actions.confirmSeasonCancel">確認取消</button>
       </div>
-    </AccessibleDialog>
+    </UiDialog>
 
     <ActivityAllDatesDialog
       :open="dialogs.showAllDatesDialog"
@@ -290,19 +282,6 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
   min-height: 1.36em;
   font-weight: 700;
   letter-spacing: 0.56px;
-}
-
-.leave-button {
-  min-width: 0;
-  min-height: 0;
-  padding: 7px 14px;
-  border: 1px solid #e3e6ef;
-  border-radius: 999px;
-  background: #fff;
-  color: #474d66;
-  font-size: 13px;
-  line-height: 1.4;
-  font-weight: 400;
 }
 
 .page-end-pad {

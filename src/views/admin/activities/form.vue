@@ -1,20 +1,17 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { formatDateLabel, useCreateActivityCalendar } from '~/composables/useCreateActivityCalendar'
-import { buildActivityPayload, populateActivityForm } from '~/composables/useCreateActivityForm'
+import { buildActivityPayload, populateActivityForm } from '~/utils/activityForm'
+import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 import { useCreateActivityPageForm } from '~/composables/useCreateActivityPageForm'
-import { useCreateActivityTimePicker } from '~/composables/useCreateActivityTimePicker'
 import { clearSeasonsListCache } from '~/composables/useSeasonsListCache'
 import { createActivity, getActivity, updateActivity } from '~/services/activityService'
 import { useLiffStore } from '~/stores/liff'
-import CreateActivityCalendarDialog from '~/components/create-activity/CreateActivityCalendarDialog.vue'
 import CreateActivityDetailsSection from '~/components/create-activity/CreateActivityDetailsSection.vue'
 import CreateActivityPickupSection from '~/components/create-activity/CreateActivityPickupSection.vue'
-import CreateActivityResultDialog from '~/components/create-activity/CreateActivityResultDialog.vue'
+import UiAlertDialog from '~/components/ui/UiAlertDialog.vue'
 import CreateActivitySeasonSection from '~/components/create-activity/CreateActivitySeasonSection.vue'
-import CreateActivityTimePickerDialog from '~/components/create-activity/CreateActivityTimePickerDialog.vue'
-import ConfirmDialog from '~/components/activity/ConfirmDialog.vue'
+import UiConfirmDialog from '~/components/ui/UiConfirmDialog.vue'
 
 const submitButton = ref(null)
 const isSubmitting = ref(false)
@@ -39,10 +36,6 @@ const {
   isSeasonDisabledNoteAlert,
   capacityOptions,
   dayBeforeOptions,
-  timeOptions,
-  activityDatesValue,
-  selectedDateText,
-  selectedDateCountText,
   isSeasonAvailabilityDisabled,
   seasonFee,
   seasonFeeDigits,
@@ -59,26 +52,7 @@ const {
   validateForm,
 } = useCreateActivityPageForm({ isPopulatingForm })
 
-const {
-  calendarDays,
-  isCalendarOpen,
-  calendarTitle,
-  currentCalendarSelectedValues,
-  initializeCalendar,
-  setVisibleMonthFromDate,
-  openCalendar,
-  closeCalendar,
-  changeCalendarMonth,
-  selectCalendarDate,
-} = useCreateActivityCalendar({ form, selectedDates, clearError })
-
-const { isTimePickerOpen, activeTimePickerField, activeTimePickerValue, openTimePicker, closeTimePicker, commitTimePicker } = useCreateActivityTimePicker({
-  form,
-  clearError,
-})
-
 onMounted(async () => {
-  initializeCalendar()
   await liffStore.initialize()
   if (!isOrganizer.value) {
     router.replace('/')
@@ -91,13 +65,10 @@ onMounted(async () => {
     isPopulatingForm.value = true
     try {
       const data = await getActivity(idParam)
-      populateActivityForm(form, data, selectedDates, seasonEnabled)
+      populateActivityForm(form, data)
+      selectedDates.value = data.dates || []
+      seasonEnabled.value = data.season_enabled ?? true
       originalActivityDates.value = data.activityDates || []
-
-      const firstDate = selectedDates.value[0]
-      if (firstDate) {
-        setVisibleMonthFromDate(firstDate)
-      }
     } catch (err) {
       openCreateDialog({
         title: '載入失敗',
@@ -141,7 +112,7 @@ const removedActivityDates = computed(() => {
 })
 const removedActivityDateIds = computed(() => removedActivityDates.value.map(activityDate => activityDate.id))
 const removedActivityDatesCopy = computed(() => {
-  const labels = removedActivityDates.value.map(activityDate => formatDateLabel(activityDate.activity_date)).join('、')
+  const labels = removedActivityDates.value.map(activityDate => formatTaiwanMonthDay(activityDate.activity_date)).join('、')
   return `移除 ${labels} 後，該日期的報名、訪客與請假／復打資料都會永久刪除，無法復原。是否繼續儲存？`
 })
 
@@ -193,7 +164,7 @@ function validate() {
 }
 
 async function handleSubmitActivity() {
-  if (!validate()) return
+  if (isSubmitting.value || !validate()) return
   if (isEditMode.value && removedActivityDateIds.value.length > 0) {
     isDateRemovalConfirmOpen.value = true
     return
@@ -214,7 +185,7 @@ async function confirmDateRemoval() {
 
 async function submitActivity() {
   const payload = {
-    ...buildActivityPayload(form, selectedDates, seasonEnabled),
+    ...buildActivityPayload(form, selectedDates.value, seasonEnabled.value),
     removed_activity_date_ids: removedActivityDateIds.value,
   }
 
@@ -263,18 +234,7 @@ async function submitActivity() {
         <h1 class="page-title">{{ isEditMode ? '修改球局設定' : '建立新球局' }}</h1>
 
         <form id="create-activity-form" class="form-block" @submit.prevent="handleSubmitActivity">
-          <CreateActivityDetailsSection
-            :form="form"
-            :selected-dates="selectedDates"
-            :activity-dates-value="activityDatesValue"
-            :selected-date-text="selectedDateText"
-            :selected-date-count-text="selectedDateCountText"
-            :time-options="timeOptions"
-            :is-error="isError"
-            @clear-error="clearError"
-            @open-calendar="openCalendar"
-            @open-time-picker="openTimePicker"
-          />
+          <CreateActivityDetailsSection v-model:selected-dates="selectedDates" :form="form" :is-error="isError" @clear-error="clearError" />
 
           <div class="section-divider" aria-hidden="true"></div>
 
@@ -291,12 +251,8 @@ async function submitActivity() {
             :is-late-quarter-available="isLateQuarterAvailable"
             :late-quarter-range-label="lateQuarterRangeLabel"
             :capacity-options="capacityOptions"
-            :time-options="timeOptions"
             :is-error="isError"
-            :format-date-label="formatDateLabel"
             @clear-error="clearError"
-            @open-calendar="openCalendar"
-            @open-time-picker="openTimePicker"
             @set-choice="setChoice"
             @toggle-season="toggleSeason"
             @toggle-late-season="toggleLateSeason"
@@ -304,16 +260,7 @@ async function submitActivity() {
 
           <div class="section-divider" aria-hidden="true"></div>
 
-          <CreateActivityPickupSection
-            :form="form"
-            :selected-dates="selectedDates"
-            :day-before-options="dayBeforeOptions"
-            :time-options="timeOptions"
-            :is-error="isError"
-            @clear-error="clearError"
-            @open-time-picker="openTimePicker"
-            @set-choice="setChoice"
-          />
+          <CreateActivityPickupSection :form="form" :selected-dates="selectedDates" :day-before-options="dayBeforeOptions" :is-error="isError" @clear-error="clearError" @set-choice="setChoice" />
         </form>
       </section>
     </div>
@@ -324,32 +271,20 @@ async function submitActivity() {
       </button>
     </div>
 
-    <CreateActivityCalendarDialog
-      :open="isCalendarOpen"
-      :title="calendarTitle"
-      :days="calendarDays"
-      :selected-values="currentCalendarSelectedValues"
-      @close="closeCalendar"
-      @change-month="changeCalendarMonth"
-      @select-date="selectCalendarDate"
+    <UiAlertDialog
+      :open="dialog.isOpen"
+      :title="dialog.title"
+      :copy="dialog.copy"
+      :confirm-text="dialog.buttonText"
+      overlay-class="phone-container modal-frame"
+      @close="closeCreateDialog"
+      @confirm="closeCreateDialog"
     />
 
-    <CreateActivityTimePickerDialog
-      :open="isTimePickerOpen"
-      :model-value="activeTimePickerValue"
-      :hour-only="activeTimePickerField === 'reminderTime'"
-      @close="closeTimePicker"
-      @commit="commitTimePicker"
-    />
-
-    <CreateActivityResultDialog :open="dialog.isOpen" :title="dialog.title" :copy="dialog.copy" :button-text="dialog.buttonText" @close="closeCreateDialog" />
-
-    <ConfirmDialog
+    <UiConfirmDialog
       :open="isDateRemovalConfirmOpen"
-      dialog-id="activity-date-removal-confirm"
       title="確定移除日期？"
       :copy="removedActivityDatesCopy"
-      cancel-aria-label="取消移除日期"
       confirm-text="確認儲存"
       tone="danger"
       z-index="var(--layer-form-dialog)"

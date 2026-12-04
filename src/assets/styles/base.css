@@ -121,10 +121,9 @@ input::placeholder {
 
 input:focus,
 select:focus,
-textarea:focus,
-.control-button:focus {
-  border-color: rgba(87, 104, 255, 0.72);
-  box-shadow: 0 0 0 3px rgba(87, 104, 255, 0.12);
+textarea:focus {
+  border-color: var(--control-focus-border);
+  box-shadow: var(--control-focus-ring);
 }
 
 select {

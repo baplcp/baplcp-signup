@@ -1,6 +1,6 @@
 import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { listGroupActivitySessions } from '~/services/registrationService'
+import { listGroupActivitySessions } from '~/services/activityService'
 import { formatTaiwanTime, getTaiwanWeekday } from '~/utils/taiwanDate'
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -21,7 +21,7 @@ function getSegmentFromQuery(segment) {
   return typeof segment === 'string' && GROUP_LIST_SEGMENTS.has(segment) ? segment : SEGMENT_ALL
 }
 
-export function formatGroupDateLabel(dateStr) {
+function formatGroupDateLabel(dateStr) {
   const [, month, day] = dateStr.split('-')
   const weekday = WEEKDAYS[getTaiwanWeekday(dateStr)]
   return `${Number(month)}.${day} (${weekday})`

@@ -14,15 +14,27 @@ function sortedActivityDates(dates: string[] | null | undefined): string[] {
   return [...new Set((dates || []).filter(Boolean))].sort()
 }
 
-// 日期字串為 YYYY-MM-DD，可直接以字串比較先後。
-export function seasonQuarterCutoff(dates: string[] | null | undefined): string | null {
-  const sorted = sortedActivityDates(dates)
-  if (!sorted.length) return null
-
-  const [year, month] = sorted[0].split('-').map(Number)
+function cutoffFromFirstDate(firstDate: string): string {
+  const [year, month] = firstDate.split('-').map(Number)
   const cutoffYear = month + 3 > 12 ? year + 1 : year
   const cutoffMonth = ((month + 2) % 12) + 1
   return `${cutoffYear}-${String(cutoffMonth).padStart(2, '0')}-01`
+}
+
+// 日期字串為 YYYY-MM-DD，可直接以字串比較先後。
+export function seasonQuarterCutoff(dates: string[] | null | undefined): string | null {
+  let firstDate: string | null = null
+  for (const date of dates || []) {
+    if (date && (!firstDate || date < firstDate)) firstDate = date
+  }
+  return firstDate ? cutoffFromFirstDate(firstDate) : null
+}
+
+export function seasonPlanCoversDateAtCutoff(plan: SeasonPlan, activityDate: string | null | undefined, cutoff: string | null): boolean {
+  if (!activityDate) return false
+  if (plan === SEASON_PLAN_HALF_YEAR) return true
+  if (!cutoff) return false
+  return plan === SEASON_PLAN_LATE_QUARTER ? activityDate >= cutoff : activityDate < cutoff
 }
 
 export function seasonPlanCoversDate(seasonPlan: unknown, activityDate: string | null | undefined, dates: string[] | null | undefined): boolean {
@@ -31,13 +43,16 @@ export function seasonPlanCoversDate(seasonPlan: unknown, activityDate: string |
   const plan = normalizeSeasonPlan(seasonPlan)
   if (plan === SEASON_PLAN_HALF_YEAR) return true
 
-  const cutoff = seasonQuarterCutoff(dates)
-  if (!cutoff) return false
-  return plan === SEASON_PLAN_LATE_QUARTER ? activityDate >= cutoff : activityDate < cutoff
+  return seasonPlanCoversDateAtCutoff(plan, activityDate, seasonQuarterCutoff(dates))
 }
 
 export function seasonPlanDates(seasonPlan: unknown, dates: string[] | null | undefined): string[] {
-  return sortedActivityDates(dates).filter(activityDate => seasonPlanCoversDate(seasonPlan, activityDate, dates))
+  const sorted = sortedActivityDates(dates)
+  const plan = normalizeSeasonPlan(seasonPlan)
+  if (plan === SEASON_PLAN_HALF_YEAR || !sorted.length) return sorted
+
+  const cutoff = cutoffFromFirstDate(sorted[0])
+  return sorted.filter(activityDate => seasonPlanCoversDateAtCutoff(plan, activityDate, cutoff))
 }
 
 // 與資料庫 season_plans_overlap 相同：一季與後季不重疊，半年與任何方案都重疊。
