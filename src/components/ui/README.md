@@ -136,8 +136,8 @@
 
 - `v-model` 接受 `HH:mm` 或空字串。空白欄位開啟時預選 `06:00`。
 - `label` 必填，用於欄位的無障礙名稱與面板標題。`placeholder` 選填，預設顯示 `label`。提供 `name` 時會輸出同名的隱藏欄位。
-- `hour-only` 只顯示小時，確認時以整點寫入。`invalid` 顯示欄位錯誤，`disabled` 停用欄位，`z-index` 可設定面板堆疊層級。額外 attributes 傳給開啟面板的按鈕，例如 `id` 與 `aria-describedby`。
-- 按下「完成」時先更新 `v-model`，再送出 `confirm(value)`。取消、按 Escape 或點選遮罩會保留原值。
+- `hour-only` 只顯示小時，選取時以整點寫入。`invalid` 顯示欄位錯誤，`disabled` 停用欄位，`z-index` 可設定面板堆疊層級。額外 attributes 傳給開啟面板的按鈕，例如 `id` 與 `aria-describedby`。
+- 選取時間時立即更新 `v-model`，再送出 `confirm(value)`。按 Escape 或點選遮罩可關閉面板，並保留已選時間。
 
 ```vue
 <UiTimeSelect v-model="startTime" name="startTime" label="開始時間" :invalid="Boolean(startTimeError)" @confirm="startTimeError = ''" />

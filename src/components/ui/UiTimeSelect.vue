@@ -60,7 +60,7 @@ watch(
   [isOpen, columns],
   ([open]) => {
     if (!open) return
-    for (const { key } of columns.value) selectPart(key, draft[key])
+    for (const { key } of columns.value) positionWheel(key, draft[key])
   },
   { flush: 'post' }
 )
@@ -76,19 +76,22 @@ function closePicker() {
   isOpen.value = false
 }
 
-function confirmTime() {
-  for (const column of columns.value) syncWheel(column)
+function updateTime(key, part) {
+  draft[key] = part
   const value = selectedTime.value
-  closePicker()
   emit('update:modelValue', value)
   emit('confirm', value)
 }
 
-function selectPart(key, value) {
+function positionWheel(key, value) {
   const wheel = wheels[key]
   if (!wheel?.firstElementChild) return
-  draft[key] = value
   wheel.scrollTop = value * wheel.firstElementChild.offsetHeight
+}
+
+function selectPart(key, value) {
+  positionWheel(key, value)
+  updateTime(key, value)
 }
 
 function syncWheel({ key, count }) {
@@ -96,7 +99,8 @@ function syncWheel({ key, count }) {
   const wheel = wheels[key]
   const rowHeight = wheel?.firstElementChild?.offsetHeight
   if (!rowHeight) return
-  draft[key] = Math.min(count - 1, Math.max(0, Math.round(wheel.scrollTop / rowHeight)))
+  const part = Math.min(count - 1, Math.max(0, Math.round(wheel.scrollTop / rowHeight)))
+  if (part !== draft[key]) updateTime(key, part)
 }
 
 function handleWheelKey(event, column) {
@@ -186,11 +190,6 @@ function handleWheelKey(event, column) {
         </div>
       </div>
     </div>
-
-    <footer class="time-select-actions">
-      <button class="time-select-cancel" type="button" @click="closePicker">取消</button>
-      <button class="time-select-confirm" type="button" @click="confirmTime">完成</button>
-    </footer>
   </UiDialog>
 </template>
 
@@ -295,7 +294,7 @@ function handleWheelKey(event, column) {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 12px;
-  margin-block: 12px 16px;
+  margin-top: 12px;
 }
 
 .time-select-unit {
@@ -357,28 +356,6 @@ function handleWheelKey(event, column) {
 .time-select-option.is-selected {
   color: var(--text);
   font-weight: 600;
-}
-
-.time-select-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.time-select-actions button {
-  min-height: 44px;
-  border-radius: 10px;
-  font-weight: 600;
-}
-
-.time-select-cancel {
-  background: var(--neutral-100);
-  color: var(--neutral-700);
-}
-
-.time-select-confirm {
-  background: var(--primary-700);
-  color: var(--neutral-0);
 }
 
 @media (prefers-reduced-motion: reduce) {
