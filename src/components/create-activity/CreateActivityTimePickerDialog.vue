@@ -105,14 +105,20 @@ function onTimeWheelScroll(event, key, values) {
   clearTimeout(scrollTimers.get(wheel))
 
   const timer = setTimeout(() => {
-    const options = Array.from(wheel.children)
+    const options = wheel.children
     const center = wheel.getBoundingClientRect().top + wheel.clientHeight / 2
-    const closest = options.reduce((current, option, index) => {
+    let closestIndex = -1
+    let closestDistance = Infinity
+    for (let index = 0; index < options.length; index++) {
+      const option = options[index]
       const distance = Math.abs(option.getBoundingClientRect().top + option.offsetHeight / 2 - center)
-      return !current || distance < current.distance ? { index, distance } : current
-    }, null)
+      if (closestIndex === -1 || distance < closestDistance) {
+        closestIndex = index
+        closestDistance = distance
+      }
+    }
 
-    if (closest) pickerValue[key] = values[closest.index]
+    if (closestIndex !== -1) pickerValue[key] = values[closestIndex]
     scrollTimers.delete(wheel)
   }, 90)
 

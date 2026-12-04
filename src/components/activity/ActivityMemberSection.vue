@@ -1,5 +1,6 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useSwipeRows } from '~/composables/useSwipeRows'
 import { normalizeSeasonPlan, seasonPlanLabel } from '~/utils/seasonPlan'
 
 const props = defineProps({
@@ -47,22 +48,15 @@ const props = defineProps({
 
 const emit = defineEmits(['change', 'remove', 'toggle-payment'])
 
-function setSegment(tab) {
-  emit('change', tab)
-}
-
-const SWIPE_OPEN_WIDTH = 72
-
-const rowOffsets = ref({})
-const activeDrag = ref({ index: -1, startX: 0, startY: 0, initOffset: 0, direction: null })
+const canSwipe = computed(() => props.isAdmin && !props.adminMode)
+const { getOffset, closeRow, resetRows, rowStyle, onTouchStart, onTouchMove, onTouchEnd } = useSwipeRows(() => canSwipe.value)
 const failedAvatarKeys = ref(new Set())
 
 watch(
   () => props.members,
   () => {
-    rowOffsets.value = {}
-    activeDrag.value = { index: -1, startX: 0, startY: 0, initOffset: 0, direction: null }
-    failedAvatarKeys.value = new Set()
+    resetRows()
+    failedAvatarKeys.value.clear()
   }
 )
 
@@ -75,82 +69,11 @@ function hasAvatarImage(member, index) {
 }
 
 function onAvatarError(member, index) {
-  failedAvatarKeys.value = new Set(failedAvatarKeys.value).add(avatarKey(member, index))
-}
-
-function getOffset(index) {
-  return rowOffsets.value[index] ?? 0
-}
-
-function isRowRevealed(index) {
-  return getOffset(index) < 0
-}
-
-function setOffset(index, x) {
-  rowOffsets.value = { ...rowOffsets.value, [index]: x }
-}
-
-function rowStyle(index) {
-  const x = getOffset(index)
-  const isDragging = activeDrag.value.index === index && activeDrag.value.direction === 'h'
-  return {
-    transform: `translateX(${x}px)`,
-    transition: isDragging ? 'none' : 'transform 0.25s ease',
-  }
-}
-
-function onTouchStart(index, e) {
-  if (!props.isAdmin || props.adminMode) return
-  // 關閉其他已展開的列
-  const newOffsets = {}
-  Object.keys(rowOffsets.value).forEach(i => {
-    newOffsets[Number(i)] = 0
-  })
-  rowOffsets.value = newOffsets
-
-  activeDrag.value = {
-    index,
-    startX: e.touches[0].clientX,
-    startY: e.touches[0].clientY,
-    initOffset: getOffset(index),
-    direction: null,
-  }
-}
-
-function onTouchMove(index, e) {
-  const drag = activeDrag.value
-  if (!props.isAdmin || props.adminMode || drag.index !== index) return
-
-  const dx = e.touches[0].clientX - drag.startX
-  const dy = e.touches[0].clientY - drag.startY
-
-  if (!drag.direction && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
-    activeDrag.value = { ...drag, direction: Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v' }
-    return
-  }
-
-  if (activeDrag.value.direction !== 'h') return
-
-  e.preventDefault()
-  const newX = Math.min(0, Math.max(drag.initOffset + dx, -SWIPE_OPEN_WIDTH))
-  setOffset(index, newX)
-}
-
-function onTouchEnd(index) {
-  const drag = activeDrag.value
-  if (!props.isAdmin || props.adminMode || drag.index !== index) return
-
-  if (drag.direction === 'h') {
-    const current = getOffset(index)
-    const moved = current - drag.initOffset
-    setOffset(index, moved < -(SWIPE_OPEN_WIDTH / 2) ? -SWIPE_OPEN_WIDTH : 0)
-  }
-
-  activeDrag.value = { index: -1, startX: 0, startY: 0, initOffset: 0, direction: null }
+  failedAvatarKeys.value.add(avatarKey(member, index))
 }
 
 function handleRemove(member, index) {
-  setOffset(index, 0)
+  closeRow(index)
   emit('remove', member)
 }
 </script>
@@ -166,7 +89,7 @@ function handleRemove(member, index) {
         type="button"
         role="tab"
         :aria-selected="String(activeSegment === tab)"
-        @click="setSegment(tab)"
+        @click="emit('change', tab)"
       >
         {{ tab }}
       </button>
@@ -178,10 +101,10 @@ function handleRemove(member, index) {
           <span class="waitlist-divider-label">候補</span>
         </div>
         <div class="swipe-row-container">
-          <button v-show="isAdmin && !adminMode && isRowRevealed(index)" class="swipe-delete-btn" type="button" aria-label="`移除 ${member.name}`" @click="handleRemove(member, index)">移除</button>
+          <button v-show="canSwipe && getOffset(index) < 0" class="swipe-delete-btn" type="button" aria-label="`移除 ${member.name}`" @click="handleRemove(member, index)">移除</button>
           <div
             class="row activity-member-row"
-            :style="isAdmin && !adminMode ? rowStyle(index) : undefined"
+            :style="canSwipe ? rowStyle(index) : undefined"
             @touchstart="onTouchStart(index, $event)"
             @touchmove="onTouchMove(index, $event)"
             @touchend="onTouchEnd(index)"
@@ -390,28 +313,6 @@ function handleRemove(member, index) {
 .season-plan-tag.is-half-year {
   background: #e6faf8;
   color: #0a8a7e;
-}
-
-.activity-member-status.is-season {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  background: linear-gradient(135deg, #ffe566 0%, #f5a623 100%);
-  color: #7a4200;
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  box-shadow:
-    0 1px 4px rgba(220, 140, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 200, 0.45);
-}
-
-.activity-member-status.is-season .season-crown {
-  flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
-  display: block;
 }
 
 .waitlist-divider {

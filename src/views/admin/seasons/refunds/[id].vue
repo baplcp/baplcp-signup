@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import PageFeedback from '~/components/PageFeedback.vue'
 import { getActivity } from '~/services/activityService'
 import { listSeasonRegistrations } from '~/services/registrationService'
-import { seasonPlanCoversDate } from '~/utils/seasonPlan'
+import { SEASON_PLAN_HALF_YEAR, normalizeSeasonPlan, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff } from '~/utils/seasonPlan'
 
 const route = useRoute()
 const activityId = Number(route.params.id)
@@ -29,44 +29,40 @@ const activeQuarters = computed(() => {
 })
 
 const selectedMonths = computed(() => activeQuarters.value[selectedQuarterIndex.value]?.months ?? [])
+const quarterCutoff = computed(() => seasonQuarterCutoff(activity.value?.dates))
 
 const membersWithLeave = computed(() => {
   if (!activity.value) return []
 
-  const quarterFeePerSession = activity.value.season_fee_per_session ?? 0
-  const halfYearFeePerSession = activity.value.season_half_year_fee_per_session ?? 0
+  const months = selectedMonths.value
+  const cutoff = quarterCutoff.value
+  const members = []
 
-  return registrations.value
-    .map(reg => {
-      // 半年打與一季打的單次費用不同，退費需依成員報名的方案計算
-      const feePerSession = reg.season_plan === 'half-year' ? halfYearFeePerSession : quarterFeePerSession
-      const allLeaveDates = Array.isArray(reg.leave_dates) ? reg.leave_dates : []
-      // 只退成員方案涵蓋的場次，一季的人不會有後三個月的退費
-      const leaveDates = allLeaveDates.filter(d => {
-        const month = Number(d.split('-')[1])
-        return selectedMonths.value.includes(month) && seasonPlanCoversDate(reg.season_plan, d, activity.value?.dates)
-      })
-      const leaveCount = leaveDates.length
-      const refundAmount = leaveCount * feePerSession
+  for (const registration of registrations.value) {
+    if (!Array.isArray(registration.leave_dates)) continue
 
-      const formattedDates = leaveDates
-        .slice()
-        .sort()
-        .map(d => {
-          const [, m, day] = d.split('-')
-          return `${Number(m)}/${Number(day)}`
-        })
-
-      return {
-        userId: reg.user_id,
-        displayName: reg.display_name || '—',
-        leaveCount,
-        refundAmount,
-        formattedDates,
-      }
+    const plan = normalizeSeasonPlan(registration.season_plan)
+    // 退費只計入所選季度內、且由該成員方案涵蓋的請假日期。
+    const leaveDates = registration.leave_dates.filter(date => {
+      const month = Number(date.split('-')[1])
+      return months.includes(month) && seasonPlanCoversDateAtCutoff(plan, date, cutoff)
     })
-    .filter(m => m.leaveCount > 0)
-    .sort((a, b) => b.refundAmount - a.refundAmount)
+    if (!leaveDates.length) continue
+
+    const fee = plan === SEASON_PLAN_HALF_YEAR ? activity.value.season_half_year_fee_per_session : activity.value.season_fee_per_session
+    const formattedDates = leaveDates.sort().map(date => {
+      const [, month, day] = date.split('-')
+      return `${Number(month)}/${Number(day)}`
+    })
+    members.push({
+      userId: registration.user_id,
+      displayName: registration.display_name || '—',
+      leaveCount: leaveDates.length,
+      refundAmount: leaveDates.length * (fee ?? 0),
+      formattedDates,
+    })
+  }
+  return members.sort((a, b) => b.refundAmount - a.refundAmount)
 })
 
 const totalRefund = computed(() => membersWithLeave.value.reduce((sum, m) => sum + m.refundAmount, 0))

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AccessibleDialog from '~/components/AccessibleDialog.vue'
 import PageFeedback from '~/components/PageFeedback.vue'
+import { useSwipeRows } from '~/composables/useSwipeRows'
 import { deleteActivity, listManagedActivities } from '~/services/activityService'
 import { useLiffStore } from '~/stores/liff'
 
@@ -34,86 +35,24 @@ async function loadActivities() {
 
 onMounted(loadActivities)
 
-// 左滑刪除
-const SWIPE_OPEN_WIDTH = 72
-const rowOffsets = ref({})
-const activeDrag = ref({ index: -1, startX: 0, startY: 0, initOffset: 0, direction: null })
-
-function getOffset(index) {
-  return rowOffsets.value[index] ?? 0
-}
-
-function setOffset(index, x) {
-  rowOffsets.value = { ...rowOffsets.value, [index]: x }
-}
-
-function rowStyle(index) {
-  const x = getOffset(index)
-  const isDragging = activeDrag.value.index === index && activeDrag.value.direction === 'h'
-  return {
-    transform: `translateX(${x}px)`,
-    transition: isDragging ? 'none' : 'transform 0.25s ease',
-  }
-}
-
-function onTouchStart(index, e) {
-  const newOffsets = {}
-  Object.keys(rowOffsets.value).forEach(i => {
-    newOffsets[Number(i)] = 0
-  })
-  rowOffsets.value = newOffsets
-  activeDrag.value = {
-    index,
-    startX: e.touches[0].clientX,
-    startY: e.touches[0].clientY,
-    initOffset: getOffset(index),
-    direction: null,
-  }
-}
-
-function onTouchMove(index, e) {
-  const drag = activeDrag.value
-  if (drag.index !== index) return
-  const dx = e.touches[0].clientX - drag.startX
-  const dy = e.touches[0].clientY - drag.startY
-  if (!drag.direction && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
-    activeDrag.value = { ...drag, direction: Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v' }
-    return
-  }
-  if (activeDrag.value.direction !== 'h') return
-  e.preventDefault()
-  const newX = Math.min(0, Math.max(drag.initOffset + dx, -SWIPE_OPEN_WIDTH))
-  setOffset(index, newX)
-}
-
-function onTouchEnd(index) {
-  const drag = activeDrag.value
-  if (drag.index !== index) return
-  if (drag.direction === 'h') {
-    const current = getOffset(index)
-    const moved = current - drag.initOffset
-    setOffset(index, moved < -(SWIPE_OPEN_WIDTH / 2) ? -SWIPE_OPEN_WIDTH : 0)
-  }
-  activeDrag.value = { index: -1, startX: 0, startY: 0, initOffset: 0, direction: null }
-}
+const { getOffset, closeRow, closeRows, rowStyle, onTouchStart, onTouchMove, onTouchEnd } = useSwipeRows()
 
 function handleRowClick(act, index) {
   if (getOffset(index) !== 0) {
-    setOffset(index, 0)
+    closeRow(index)
     return
   }
   router.replace({ name: 'admin-activity-edit', params: { id: act.id } })
 }
 
-// 刪除確認
 const deleteTarget = ref(null)
 const isDeleting = ref(false)
 const deleteError = ref(false)
 
 function openDeleteConfirm(act, index) {
-  setOffset(index, 0)
+  closeRow(index)
   deleteError.value = false
-  deleteTarget.value = { act, index }
+  deleteTarget.value = act
 }
 
 function cancelDelete() {
@@ -128,9 +67,9 @@ async function confirmDelete() {
   isDeleting.value = true
   deleteError.value = false
   try {
-    await deleteActivity(liffStore, target.act.id)
-    activities.value = activities.value.filter(a => a.id !== target.act.id)
-    rowOffsets.value = {}
+    await deleteActivity(liffStore, target.id)
+    activities.value = activities.value.filter(a => a.id !== target.id)
+    closeRows()
     deleteTarget.value = null
   } catch {
     deleteError.value = true
@@ -193,7 +132,7 @@ async function confirmDelete() {
       @close="cancelDelete"
     >
       <h2 class="shared-dialog-title">確定刪除此球局？</h2>
-      <p class="shared-dialog-copy">「{{ deleteTarget?.act.title || '（未命名球局）' }}」將被永久刪除，無法復原。</p>
+      <p class="shared-dialog-copy">「{{ deleteTarget?.title || '（未命名球局）' }}」將被永久刪除，無法復原。</p>
       <p v-if="deleteError" class="delete-error" role="alert">刪除失敗，請確認網路後再試一次。</p>
       <button class="confirm-delete-btn shared-dialog-button" type="button" :disabled="isDeleting" @click="confirmDelete">
         {{ isDeleting ? '刪除中...' : '確認刪除' }}

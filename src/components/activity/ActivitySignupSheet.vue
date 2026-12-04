@@ -223,11 +223,6 @@ defineExpose({
   white-space: nowrap;
 }
 
-.prefill-tag.is-leave {
-  background: rgba(255, 230, 190, 0.85);
-  color: #c87416;
-}
-
 .signup-close {
   width: 24px;
   height: 24px;

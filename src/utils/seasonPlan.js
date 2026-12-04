@@ -8,6 +8,7 @@ export {
   normalizeSeasonPlan,
   seasonQuarterCutoff,
   seasonPlanCoversDate,
+  seasonPlanCoversDateAtCutoff,
   seasonPlanDates,
   seasonPlansOverlap,
 } from '../../supabase/functions/_shared/season-plan.ts'

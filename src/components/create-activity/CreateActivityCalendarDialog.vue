@@ -1,7 +1,8 @@
 <script setup>
+import { computed } from 'vue'
 import AccessibleDialog from '~/components/AccessibleDialog.vue'
 
-defineProps({
+const props = defineProps({
   open: {
     type: Boolean,
     default: false,
@@ -21,6 +22,7 @@ defineProps({
 })
 
 const emit = defineEmits(['close', 'change-month', 'select-date'])
+const selectedDates = computed(() => new Set(props.selectedValues))
 </script>
 
 <template>
@@ -44,7 +46,7 @@ const emit = defineEmits(['close', 'change-month', 'select-date'])
         v-for="day in days"
         :key="day.value"
         class="calendar-day"
-        :class="{ 'is-muted': day.isMuted, 'is-selected': selectedValues.includes(day.value) }"
+        :class="{ 'is-muted': day.isMuted, 'is-selected': selectedDates.has(day.value) }"
         type="button"
         @click="emit('select-date', day.value)"
       >

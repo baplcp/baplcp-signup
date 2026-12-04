@@ -180,7 +180,6 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
       @confirm="actions.handleSeasonPlanConfirm"
     />
 
-    <!-- 取消季打報名確認 sheet -->
     <AccessibleDialog
       :open="dialogs.seasonCancelOpen"
       :title="`確認取消${dialogs.seasonCancelPlanLabel}報名？`"
@@ -290,19 +289,6 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
   min-height: 1.36em;
   font-weight: 700;
   letter-spacing: 0.56px;
-}
-
-.leave-button {
-  min-width: 0;
-  min-height: 0;
-  padding: 7px 14px;
-  border: 1px solid #e3e6ef;
-  border-radius: 999px;
-  background: #fff;
-  color: #474d66;
-  font-size: 13px;
-  line-height: 1.4;
-  font-weight: 400;
 }
 
 .page-end-pad {

@@ -21,7 +21,7 @@ const failedAvatarKeys = ref(new Set())
 watch(
   () => props.members,
   () => {
-    failedAvatarKeys.value = new Set()
+    failedAvatarKeys.value.clear()
   }
 )
 
@@ -34,7 +34,7 @@ function hasAvatarImage(member, index) {
 }
 
 function onAvatarError(member, index) {
-  failedAvatarKeys.value = new Set(failedAvatarKeys.value).add(avatarKey(member, index))
+  failedAvatarKeys.value.add(avatarKey(member, index))
 }
 </script>
 

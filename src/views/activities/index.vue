@@ -9,7 +9,7 @@ defineOptions({ name: 'ActivitiesListPage' })
 
 const groupListPage = useGroupListPage()
 const { activeSegment, segmentTabs, isLoading, loadError, latestActivity } = groupListPage
-const { upcomingActivities, endedActivities, visibleUpcomingActivities, visibleEndedActivities } = groupListPage
+const { visibleUpcomingActivities, visibleEndedActivities } = groupListPage
 const { hasMoreUpcoming, hasMoreEnded, isLoadingUpcomingMore, isLoadingEndedMore, upcomingLoadError, endedLoadError } = groupListPage
 const { setSegment, isSegmentActive, isSegmentVisible, loadMoreUpcoming, loadMoreEnded, refreshActivities } = groupListPage
 </script>

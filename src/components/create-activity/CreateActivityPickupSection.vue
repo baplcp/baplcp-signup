@@ -54,15 +54,14 @@ function parseDaysBefore(raw) {
 }
 
 const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六']
+const sortedDates = computed(() => [...props.selectedDates].sort())
 
 function calcNextDateHint(daysBefore, timeStr) {
   if (daysBefore === null || !timeStr || !props.selectedDates.length) return null
 
   const today = parseTaiwanDate(getTaiwanDateString())
 
-  const sorted = [...props.selectedDates].sort()
-
-  for (const dateStr of sorted) {
+  for (const dateStr of sortedDates.value) {
     const targetDate = addTaiwanDays(dateStr, -daysBefore)
     const target = parseTaiwanDate(targetDate)
     if (target >= today) {
