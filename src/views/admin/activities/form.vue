@@ -12,10 +12,10 @@ import { useLiffStore } from '~/stores/liff'
 import CreateActivityCalendarDialog from '~/components/create-activity/CreateActivityCalendarDialog.vue'
 import CreateActivityDetailsSection from '~/components/create-activity/CreateActivityDetailsSection.vue'
 import CreateActivityPickupSection from '~/components/create-activity/CreateActivityPickupSection.vue'
-import CreateActivityResultDialog from '~/components/create-activity/CreateActivityResultDialog.vue'
+import UiAlertDialog from '~/components/ui/UiAlertDialog.vue'
 import CreateActivitySeasonSection from '~/components/create-activity/CreateActivitySeasonSection.vue'
 import CreateActivityTimePickerDialog from '~/components/create-activity/CreateActivityTimePickerDialog.vue'
-import ConfirmDialog from '~/components/activity/ConfirmDialog.vue'
+import UiConfirmDialog from '~/components/ui/UiConfirmDialog.vue'
 
 const submitButton = ref(null)
 const isSubmitting = ref(false)
@@ -333,14 +333,20 @@ async function submitActivity() {
       @commit="commitTimePicker"
     />
 
-    <CreateActivityResultDialog :open="dialog.isOpen" :title="dialog.title" :copy="dialog.copy" :button-text="dialog.buttonText" @close="closeCreateDialog" />
+    <UiAlertDialog
+      :open="dialog.isOpen"
+      :title="dialog.title"
+      :copy="dialog.copy"
+      :confirm-text="dialog.buttonText"
+      overlay-class="phone-container modal-frame"
+      @close="closeCreateDialog"
+      @confirm="closeCreateDialog"
+    />
 
-    <ConfirmDialog
+    <UiConfirmDialog
       :open="isDateRemovalConfirmOpen"
-      dialog-id="activity-date-removal-confirm"
       title="確定移除日期？"
       :copy="removedActivityDatesCopy"
-      cancel-aria-label="取消移除日期"
       confirm-text="確認儲存"
       tone="danger"
       z-index="var(--layer-form-dialog)"

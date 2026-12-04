@@ -1,6 +1,6 @@
 <script setup>
 import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
-import CreateActivityChoiceCard from './CreateActivityChoiceCard.vue'
+import UiChoiceCard from '~/components/ui/UiChoiceCard.vue'
 import CreateActivityTimeSelect from './CreateActivityTimeSelect.vue'
 
 const props = defineProps({
@@ -214,14 +214,14 @@ function openLateSeasonCloseTimePicker() {
       <div class="field">
         <p class="field-label"><strong>季打截止時間</strong></p>
         <div class="choice-stack">
-          <CreateActivityChoiceCard
+          <UiChoiceCard
             :active="isChoiceActive('seasonDeadlineType', 'unlimited')"
             :condensed="isChoiceCondensed('seasonDeadlineType')"
             title="不限時間"
             copy="管理員可手動關閉"
             @select="emit('set-choice', 'seasonDeadlineType', 'unlimited')"
           />
-          <CreateActivityChoiceCard
+          <UiChoiceCard
             :active="isChoiceActive('seasonDeadlineType', 'custom')"
             :condensed="isChoiceCondensed('seasonDeadlineType')"
             title="設定截止時間"
@@ -250,7 +250,7 @@ function openLateSeasonCloseTimePicker() {
                 @clear-error="emit('clear-error', 'seasonCloseTime')"
               />
             </span>
-          </CreateActivityChoiceCard>
+          </UiChoiceCard>
         </div>
         <input v-model="form.seasonDeadlineType" name="seasonDeadlineType" type="hidden" />
       </div>
@@ -304,14 +304,14 @@ function openLateSeasonCloseTimePicker() {
           <div class="field">
             <p class="field-label"><strong>後季截止時間</strong></p>
             <div class="choice-stack">
-              <CreateActivityChoiceCard
+              <UiChoiceCard
                 :active="isChoiceActive('seasonLateDeadlineType', 'unlimited')"
                 :condensed="isChoiceCondensed('seasonLateDeadlineType')"
                 title="不限時間"
                 copy="管理員可手動關閉"
                 @select="emit('set-choice', 'seasonLateDeadlineType', 'unlimited')"
               />
-              <CreateActivityChoiceCard
+              <UiChoiceCard
                 :active="isChoiceActive('seasonLateDeadlineType', 'custom')"
                 :condensed="isChoiceCondensed('seasonLateDeadlineType')"
                 title="設定截止時間"
@@ -340,7 +340,7 @@ function openLateSeasonCloseTimePicker() {
                     @clear-error="emit('clear-error', 'seasonLateCloseTime')"
                   />
                 </span>
-              </CreateActivityChoiceCard>
+              </UiChoiceCard>
             </div>
             <input v-model="form.seasonLateDeadlineType" name="seasonLateDeadlineType" type="hidden" />
           </div>

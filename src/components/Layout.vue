@@ -2,7 +2,7 @@
 import { ref, computed, nextTick, watch, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiffStore } from '~/stores/liff'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -143,7 +143,7 @@ watch(isApprovalPending, async pending => {
         </svg>
       </button>
 
-      <AccessibleDialog
+      <UiDialog
         :open="isMenuOpen"
         :unmount-on-hide="true"
         title="選單"
@@ -250,7 +250,7 @@ watch(isApprovalPending, async pending => {
         <div class="drawer-footer">
           <RouterLink v-if="isOrganizer" @click="closeMenu" class="drawer-create-button" :to="{ name: 'admin-activity-create' }">建立新球局</RouterLink>
         </div>
-      </AccessibleDialog>
+      </UiDialog>
     </header>
 
     <div v-if="isAwaitingAuth" class="auth-wall" aria-live="polite">

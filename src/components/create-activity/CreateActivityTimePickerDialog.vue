@@ -1,6 +1,6 @@
 <script setup>
 import { nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
 
 const props = defineProps({
   open: {
@@ -132,7 +132,7 @@ function onTimeWheelScroll(event, key, values) {
 </script>
 
 <template>
-  <AccessibleDialog :open="open" title="選擇時間" overlay-class="time-overlay bottom-sheet-overlay phone-container modal-frame" content-class="time-sheet bottom-sheet" @close="emit('close')">
+  <UiDialog :open="open" title="選擇時間" overlay-class="time-overlay bottom-sheet-overlay phone-container modal-frame" content-class="time-sheet bottom-sheet" @close="emit('close')">
     <div class="time-header">
       <h2 id="time-title" class="time-title">選擇時間</h2>
       <button class="time-close" type="button" @click="commitTimePicker">完成</button>
@@ -218,7 +218,7 @@ function onTimeWheelScroll(event, key, values) {
       <button class="time-action is-muted" type="button" @click="emit('close')">取消</button>
       <button class="time-action is-primary" type="button" @click="commitTimePicker">完成</button>
     </div>
-  </AccessibleDialog>
+  </UiDialog>
 </template>
 
 <style>

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Layout from '~/components/Layout.vue'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
 import { keptAlivePageNames } from '~/composables/useSeasonsListCache'
 import { useLiffStore } from '~/stores/liff'
 
@@ -50,7 +50,7 @@ async function confirmGender() {
     </RouterView>
   </Layout>
 
-  <AccessibleDialog
+  <UiDialog
     :open="showGenderPrompt"
     title="請設定你的性別"
     overlay-class="gender-prompt-overlay shared-dialog-overlay"
@@ -76,7 +76,7 @@ async function confirmGender() {
       </button>
     </div>
     <button class="shared-dialog-button gender-confirm-btn" type="button" :disabled="!selectedGender || saving" @click="confirmGender">確認</button>
-  </AccessibleDialog>
+  </UiDialog>
 </template>
 
 <style scoped>

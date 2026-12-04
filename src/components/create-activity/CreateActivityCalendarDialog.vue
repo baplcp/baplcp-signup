@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
 
 const props = defineProps({
   open: {
@@ -26,7 +26,7 @@ const selectedDates = computed(() => new Set(props.selectedValues))
 </script>
 
 <template>
-  <AccessibleDialog :open="open" :title="title" overlay-class="calendar-overlay bottom-sheet-overlay phone-container modal-frame" content-class="calendar-sheet bottom-sheet" @close="emit('close')">
+  <UiDialog :open="open" :title="title" overlay-class="calendar-overlay bottom-sheet-overlay phone-container modal-frame" content-class="calendar-sheet bottom-sheet" @close="emit('close')">
     <div class="calendar-header">
       <button class="calendar-nav" type="button" aria-label="上一個月" @click="emit('change-month', -1)">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
@@ -57,7 +57,7 @@ const selectedDates = computed(() => new Set(props.selectedValues))
       <button class="calendar-action is-muted" type="button" @click="emit('close')">取消</button>
       <button class="calendar-action is-primary" type="button" @click="emit('close')">完成</button>
     </div>
-  </AccessibleDialog>
+  </UiDialog>
 </template>
 
 <style>

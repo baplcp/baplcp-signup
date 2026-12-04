@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
 import { INPUT_LIMITS } from '~/config/inputLimits'
 
 defineProps({
@@ -73,7 +73,7 @@ defineExpose({
 </script>
 
 <template>
-  <AccessibleDialog
+  <UiDialog
     :open="open"
     :title="isSeasonLeaveMode ? '季打請假或臨打報名' : '報名此球局'"
     overlay-class="signup-overlay sliding-sheet-overlay phone-container modal-frame"
@@ -178,7 +178,7 @@ defineExpose({
       <p v-if="registrationCountdown && !(isSeasonLeaveMode && signupState.guest === 0)" class="signup-countdown">{{ registrationCountdown }}</p>
       <p v-else class="signup-note">送出不代表報名成功，請以名單為準</p>
     </div>
-  </AccessibleDialog>
+  </UiDialog>
 </template>
 
 <style>
@@ -370,8 +370,8 @@ defineExpose({
 
 .guest-input:focus,
 .guest-select:focus {
-  border-color: rgba(87, 104, 255, 0.72);
-  box-shadow: 0 0 0 3px rgba(87, 104, 255, 0.12);
+  border-color: var(--control-focus-border);
+  box-shadow: var(--control-focus-ring);
 }
 
 .guest-select.is-error {

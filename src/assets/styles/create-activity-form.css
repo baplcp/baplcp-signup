@@ -91,5 +91,5 @@
 
 .create-activity-page :is(input, select, .control-button).is-error {
   border-color: var(--danger-500);
-  box-shadow: 0 0 0 3px rgba(209, 67, 67, 0.12);
+  box-shadow: var(--control-error-ring);
 }

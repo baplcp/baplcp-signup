@@ -1,6 +1,6 @@
 <script setup>
 import { onBeforeUnmount, ref, useId, watch } from 'vue'
-import { activateDialog, captureDialogFocus } from '~/utils/modalDialog'
+import { activateDialog, captureDialogFocus } from './modalDialog.js'
 
 defineOptions({ inheritAttrs: false })
 
@@ -95,7 +95,7 @@ onBeforeUnmount(() => deactivate?.())
         :inert="!open"
         data-accessible-dialog
       >
-        <section :id="id" ref="content" :class="contentClass" role="dialog" aria-modal="true" :aria-labelledby="`${id}-title`" :data-state="open ? 'open' : 'closed'" tabindex="-1">
+        <section v-bind="$attrs" :id="id" ref="content" :class="contentClass" role="dialog" aria-modal="true" :aria-labelledby="`${id}-title`" :data-state="open ? 'open' : 'closed'" tabindex="-1">
           <h2 :id="`${id}-title`" class="accessible-dialog-title">{{ title }}</h2>
           <slot />
         </section>

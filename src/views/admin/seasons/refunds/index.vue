@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import PageFeedback from '~/components/PageFeedback.vue'
+import UiFeedback from '~/components/ui/UiFeedback.vue'
 import { listSeasonActivitiesForRefund } from '~/services/activityService'
 
 const router = useRouter()
@@ -57,11 +57,11 @@ onMounted(loadActivities)
           </svg>
         </button>
       </div>
-      <PageFeedback v-else kind="empty" message="目前沒有季打活動" />
+      <UiFeedback v-else kind="empty" message="目前沒有季打活動" />
     </template>
 
-    <PageFeedback v-if="isLoading" kind="loading" message="載入中…" />
-    <PageFeedback v-else-if="loadError" kind="error" message="無法載入季打資料，請確認網路後再試一次。" @retry="loadActivities" />
+    <UiFeedback v-if="isLoading" kind="loading" message="載入中…" />
+    <UiFeedback v-else-if="loadError" kind="error" message="無法載入季打資料，請確認網路後再試一次。" @retry="loadActivities" />
   </main>
 </template>
 

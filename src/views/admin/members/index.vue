@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import PageFeedback from '~/components/PageFeedback.vue'
+import UiFeedback from '~/components/ui/UiFeedback.vue'
 import { approveMember, listMembersForApproval } from '~/services/memberApprovalService'
 import { useLiffStore } from '~/stores/liff'
 
@@ -71,8 +71,8 @@ onMounted(loadMembers)
       <p class="page-sub">確認新會員資料後，核准加入。</p>
     </header>
 
-    <PageFeedback v-if="loading" kind="loading" message="載入中…" />
-    <PageFeedback v-else-if="loadError" kind="error" message="無法載入會員資料。" @retry="loadMembers" />
+    <UiFeedback v-if="loading" kind="loading" message="載入中…" />
+    <UiFeedback v-else-if="loadError" kind="error" message="無法載入會員資料。" @retry="loadMembers" />
     <template v-else>
       <p v-if="actionError" class="action-error" role="alert">{{ actionError }}</p>
       <section aria-labelledby="pending-heading">

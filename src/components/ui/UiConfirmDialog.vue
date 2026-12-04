@@ -1,13 +1,9 @@
 <script setup>
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
+import UiDialog from './UiDialog.vue'
 
 defineProps({
   open: {
     type: Boolean,
-    required: true,
-  },
-  dialogId: {
-    type: String,
     required: true,
   },
   title: {
@@ -15,10 +11,6 @@ defineProps({
     required: true,
   },
   copy: {
-    type: String,
-    required: true,
-  },
-  cancelAriaLabel: {
     type: String,
     required: true,
   },
@@ -33,10 +25,11 @@ defineProps({
   tone: {
     type: String,
     default: 'danger',
+    validator: value => ['danger', 'warning'].includes(value),
   },
   zIndex: {
     type: [Number, String],
-    required: true,
+    default: null,
   },
   confirmButtonRef: {
     type: Object,
@@ -48,14 +41,14 @@ const emit = defineEmits(['cancel', 'confirm'])
 </script>
 
 <template>
-  <AccessibleDialog :open="open" :title="title" overlay-class="confirm-dialog-overlay shared-dialog-overlay" content-class="confirm-dialog shared-dialog" :z-index="zIndex" @close="emit('cancel')">
-    <h2 :id="dialogId" class="confirm-dialog-title shared-dialog-title" :class="`is-${tone}`">{{ title }}</h2>
+  <UiDialog :open="open" :title="title" overlay-class="confirm-dialog-overlay shared-dialog-overlay" content-class="confirm-dialog shared-dialog" :z-index="zIndex" @close="emit('cancel')">
+    <h2 class="confirm-dialog-title shared-dialog-title" :class="`is-${tone}`">{{ title }}</h2>
     <p class="confirm-dialog-copy shared-dialog-copy">{{ copy }}</p>
     <div class="confirm-dialog-actions">
       <button type="button" class="confirm-dialog-cancel" @click="emit('cancel')">{{ cancelText }}</button>
       <button :ref="confirmButtonRef" type="button" class="confirm-dialog-confirm" :class="`is-${tone}`" @click="emit('confirm')">{{ confirmText }}</button>
     </div>
-  </AccessibleDialog>
+  </UiDialog>
 </template>
 
 <style>
@@ -64,6 +57,7 @@ const emit = defineEmits(['cancel', 'confirm'])
   inset: 0;
 }
 
+/* 活動管理頁的刪除對話框也使用此面板樣式。 */
 .confirm-dialog {
   position: absolute;
   left: 16px;
@@ -76,7 +70,9 @@ const emit = defineEmits(['cancel', 'confirm'])
   border-radius: 16px;
   background: var(--neutral-0);
 }
+</style>
 
+<style scoped>
 .confirm-dialog-title.is-danger {
   color: var(--danger-500);
 }

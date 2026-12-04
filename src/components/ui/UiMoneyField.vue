@@ -1,4 +1,8 @@
 <script setup>
+import UiInput from './UiInput.vue'
+
+defineOptions({ inheritAttrs: false })
+
 defineProps({
   modelValue: {
     type: [Number, String],
@@ -16,26 +20,34 @@ defineProps({
     type: String,
     required: true,
   },
-  hasError: {
+  invalid: {
     type: Boolean,
     default: false,
   },
 })
 
-const emit = defineEmits(['update:modelValue', 'clear-error'])
-
-function handleInput(event) {
-  emit('update:modelValue', event.target.value)
-  emit('clear-error')
-}
+const emit = defineEmits(['update:modelValue', 'input'])
 </script>
 
 <template>
   <label class="fee-mini-field">
     <span class="mini-label">{{ label }}</span>
-    <span class="money-input" :class="{ 'is-error': hasError }">
+    <span class="money-input" :class="{ 'is-error': invalid }">
       <span>$</span>
-      <input :id="id" :value="modelValue" :name="name" type="number" min="0" inputmode="numeric" @input="handleInput" />
+      <UiInput
+        v-bind="$attrs"
+        :id="id"
+        :model-value="modelValue"
+        :name="name"
+        :invalid="invalid || undefined"
+        type="number"
+        min="0"
+        inputmode="numeric"
+        borderless
+        raw
+        @update:model-value="emit('update:modelValue', $event)"
+        @input="emit('input', $event)"
+      />
     </span>
   </label>
 </template>
@@ -65,19 +77,18 @@ function handleInput(event) {
   color: var(--text);
   font-size: 15px;
   line-height: 1.25;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.money-input input {
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  box-shadow: none;
-  font-size: 15px;
+.money-input:focus-within {
+  border-color: var(--control-focus-border);
+  box-shadow: var(--control-focus-ring);
 }
 
 .money-input.is-error {
   border-color: var(--danger-500);
-  box-shadow: 0 0 0 3px rgba(209, 67, 67, 0.12);
+  box-shadow: var(--control-error-ring);
 }
 </style>

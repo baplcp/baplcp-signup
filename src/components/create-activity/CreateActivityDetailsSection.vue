@@ -1,6 +1,7 @@
 <script setup>
 import { INPUT_LIMITS } from '~/config/inputLimits'
-import CreateActivityMoneyField from './CreateActivityMoneyField.vue'
+import UiInput from '~/components/ui/UiInput.vue'
+import UiMoneyField from '~/components/ui/UiMoneyField.vue'
 import CreateActivityTimeSelect from './CreateActivityTimeSelect.vue'
 
 defineProps({
@@ -48,14 +49,13 @@ function getTextFieldError(value, maxLength, requiredMessage, maxLengthMessage) 
 
     <label class="field">
       <span class="field-label">標題</span>
-      <input
+      <UiInput
         v-model="form.activityTitle"
         name="activityTitle"
         type="text"
         autocomplete="off"
         :maxlength="INPUT_LIMITS.activityTitle"
-        :class="{ 'is-error': isError('activityTitle') }"
-        :aria-invalid="isError('activityTitle')"
+        :invalid="isError('activityTitle')"
         aria-describedby="activity-title-limit"
         @input="emit('clear-error', 'activityTitle')"
       />
@@ -67,14 +67,13 @@ function getTextFieldError(value, maxLength, requiredMessage, maxLengthMessage) 
 
     <label class="field">
       <span class="field-label">地點</span>
-      <input
+      <UiInput
         v-model="form.location"
         name="location"
         type="text"
         autocomplete="off"
         :maxlength="INPUT_LIMITS.activityLocation"
-        :class="{ 'is-error': isError('location') }"
-        :aria-invalid="isError('location')"
+        :invalid="isError('location')"
         aria-describedby="activity-location-limit"
         @input="emit('clear-error', 'location')"
       />
@@ -127,31 +126,17 @@ function getTextFieldError(value, maxLength, requiredMessage, maxLengthMessage) 
     <div class="field">
       <p class="field-label">單次收費</p>
       <div class="fee-grid">
-        <CreateActivityMoneyField
-          v-model="form.seasonSingleFee"
-          id="season-single-fee"
-          name="seasonSingleFee"
-          label="季打"
-          :has-error="isError('seasonSingleFee')"
-          @clear-error="emit('clear-error', 'seasonSingleFee')"
-        />
-        <CreateActivityMoneyField
+        <UiMoneyField v-model="form.seasonSingleFee" id="season-single-fee" name="seasonSingleFee" label="季打" :invalid="isError('seasonSingleFee')" @input="emit('clear-error', 'seasonSingleFee')" />
+        <UiMoneyField
           v-model="form.halfYearSingleFee"
           id="half-year-single-fee"
           name="halfYearSingleFee"
           label="半年打"
-          :has-error="isError('halfYearSingleFee')"
-          @clear-error="emit('clear-error', 'halfYearSingleFee')"
+          :invalid="isError('halfYearSingleFee')"
+          @input="emit('clear-error', 'halfYearSingleFee')"
         />
-        <CreateActivityMoneyField
-          v-model="form.pickupSingleFee"
-          id="pickup-single-fee"
-          name="pickupSingleFee"
-          label="臨打"
-          :has-error="isError('pickupSingleFee')"
-          @clear-error="emit('clear-error', 'pickupSingleFee')"
-        />
-        <CreateActivityMoneyField v-model="form.acFee" id="ac-fee" name="acFee" label="冷氣" :has-error="isError('acFee')" @clear-error="emit('clear-error', 'acFee')" />
+        <UiMoneyField v-model="form.pickupSingleFee" id="pickup-single-fee" name="pickupSingleFee" label="臨打" :invalid="isError('pickupSingleFee')" @input="emit('clear-error', 'pickupSingleFee')" />
+        <UiMoneyField v-model="form.acFee" id="ac-fee" name="acFee" label="冷氣" :invalid="isError('acFee')" @input="emit('clear-error', 'acFee')" />
       </div>
     </div>
 

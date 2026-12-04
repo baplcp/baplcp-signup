@@ -1,8 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import AccessibleDialog from '~/components/AccessibleDialog.vue'
-import PageFeedback from '~/components/PageFeedback.vue'
+import UiDialog from '~/components/ui/UiDialog.vue'
+import UiFeedback from '~/components/ui/UiFeedback.vue'
 import { useSwipeRows } from '~/composables/useSwipeRows'
 import { deleteActivity, listManagedActivities } from '~/services/activityService'
 import { useLiffStore } from '~/stores/liff'
@@ -85,12 +85,12 @@ async function confirmDelete() {
       <h1 class="page-title">管理球局</h1>
     </div>
 
-    <PageFeedback v-if="isLoading" kind="loading" message="載入中…" />
+    <UiFeedback v-if="isLoading" kind="loading" message="載入中…" />
 
-    <PageFeedback v-else-if="loadError" kind="error" message="無法載入球局資料，請確認網路後再試一次。" @retry="loadActivities" />
+    <UiFeedback v-else-if="loadError" kind="error" message="無法載入球局資料，請確認網路後再試一次。" @retry="loadActivities" />
 
     <template v-else>
-      <PageFeedback v-if="activities.length === 0" kind="empty" message="尚無球局資料" />
+      <UiFeedback v-if="activities.length === 0" kind="empty" message="尚無球局資料" />
 
       <div v-else class="activity-list">
         <div v-for="(act, index) in activities" :key="act.id" class="swipe-row-container">
@@ -122,7 +122,7 @@ async function confirmDelete() {
       </button>
     </div>
 
-    <AccessibleDialog
+    <UiDialog
       :open="deleteTarget !== null"
       title="確定刪除此球局？"
       overlay-class="confirm-overlay shared-dialog-overlay phone-container modal-frame"
@@ -138,7 +138,7 @@ async function confirmDelete() {
         {{ isDeleting ? '刪除中...' : '確認刪除' }}
       </button>
       <button class="confirm-cancel-btn shared-dialog-button" type="button" :disabled="isDeleting" @click="cancelDelete">取消</button>
-    </AccessibleDialog>
+    </UiDialog>
   </main>
 </template>
 
