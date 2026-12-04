@@ -11,7 +11,7 @@
 - Vue `3.5`、Vue Router `5`、Pinia `4`，以 JavaScript 撰寫前端。
 - Vite `8` 與 `@vitejs/plugin-vue`；`vite-plugin-vue-devtools` 僅供開發使用。
 - 樣式是專案自有 CSS 設計系統（`src/assets/styles/`），不是 Tailwind。
-- UI 基元可使用 `reka-ui`；現有對話框優先沿用 `AccessibleDialog.vue`、`ConfirmDialog.vue` 與共用 CSS class。
+- 對話框優先沿用 `AccessibleDialog.vue`、`ConfirmDialog.vue` 與共用 CSS class。
 - LINE 身份整合使用 LIFF `2.31`；非 LINE WebView 走 LINE OAuth code exchange。
 - Supabase JS `2`：瀏覽器 anon client、PostgreSQL/RLS/RPC，以及 Deno Edge Functions。
 - Edge Functions 以 TypeScript 與 Deno 執行，輸入驗證使用 Zod `4`。

@@ -208,7 +208,7 @@ async function confirmDelete() {
   cursor: pointer;
 }
 
-.confirm-overlay {
+:global(.confirm-overlay[data-accessible-dialog]) {
   position: fixed;
   z-index: var(--layer-floating);
   margin: auto;

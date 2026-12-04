@@ -97,11 +97,11 @@ async function confirmGender() {
   pointer-events: none;
 }
 
-.gender-prompt-overlay {
+:global(.gender-prompt-overlay[data-accessible-dialog]) {
   z-index: var(--layer-profile-dialog);
 }
 
-.gender-prompt-dialog {
+:global([data-accessible-dialog] > .gender-prompt-dialog) {
   display: flex;
   flex-direction: column;
   align-items: center;

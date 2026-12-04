@@ -1,6 +1,8 @@
 <script setup>
-import { nextTick, ref, watch } from 'vue'
-import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
+import { onBeforeUnmount, ref, useId, watch } from 'vue'
+import { activateDialog, captureDialogFocus } from '~/utils/modalDialog'
+
+defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
   open: {
@@ -38,49 +40,68 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close'])
-const previousFocus = ref(null)
+const id = useId()
+const overlay = ref(null)
+const content = ref(null)
+const keepMounted = ref(props.open)
+let returnFocus = []
+let deactivate
 
 watch(
   () => props.open,
   isOpen => {
-    if (isOpen) previousFocus.value = document.activeElement
+    if (isOpen) {
+      returnFocus = captureDialogFocus()
+      keepMounted.value = true
+    }
   },
-  { flush: 'sync' }
+  { immediate: true, flush: 'sync' }
 )
 
-function handleOpenChange(isOpen) {
-  if (!isOpen) emit('close')
-}
+watch(
+  [() => props.open, overlay, content, () => props.zIndex],
+  ([isOpen, overlayElement, contentElement], [wasOpen, oldOverlay, oldContent]) => {
+    if (isOpen && overlayElement && contentElement) {
+      deactivate = activateDialog({
+        overlay: overlayElement,
+        content: contentElement,
+        returnFocus,
+        dismiss(reason) {
+          if (props.open && (reason === 'escape' ? props.closeOnEscape : props.closeOnOutside)) emit('close')
+        },
+      })
+    } else if (wasOpen && oldOverlay && oldContent) {
+      deactivate?.()
+      deactivate = undefined
+      returnFocus = []
+    }
+  },
+  { flush: 'post' }
+)
 
-function preventOutsideClose(event) {
-  if (!props.closeOnOutside) event.preventDefault()
-}
-
-function preventEscapeClose(event) {
-  if (!props.closeOnEscape) event.preventDefault()
-}
-
-function restoreFocus(event) {
-  event.preventDefault()
-  nextTick(() => previousFocus.value?.focus?.({ preventScroll: true }))
-}
+onBeforeUnmount(() => deactivate?.())
 </script>
 
 <template>
-  <DialogRoot :open="open" :unmount-on-hide="unmountOnHide" @update:open="handleOpenChange">
-    <DialogPortal>
-      <DialogOverlay as-child>
-        <div :class="[overlayClass, { 'is-open': open }]" :style="zIndex == null ? undefined : { zIndex }">
-          <DialogContent as-child :aria-describedby="undefined" @pointer-down-outside="preventOutsideClose" @escape-key-down="preventEscapeClose" @close-auto-focus="restoreFocus">
-            <section :class="contentClass">
-              <DialogTitle class="accessible-dialog-title">{{ title }}</DialogTitle>
-              <slot />
-            </section>
-          </DialogContent>
-        </div>
-      </DialogOverlay>
-    </DialogPortal>
-  </DialogRoot>
+  <Teleport to="body">
+    <Transition name="accessible-dialog" persisted @after-leave="keepMounted = false">
+      <div
+        v-if="open || !unmountOnHide || keepMounted"
+        v-show="open"
+        ref="overlay"
+        :class="[overlayClass, { 'is-open': open }]"
+        :style="zIndex == null ? undefined : { zIndex }"
+        :data-state="open ? 'open' : 'closed'"
+        :inert="!open"
+        data-accessible-dialog
+      >
+        <section :id="id" ref="content" :class="contentClass" role="dialog" aria-modal="true" :aria-labelledby="`${id}-title`" :data-state="open ? 'open' : 'closed'" tabindex="-1">
+          <h2 :id="`${id}-title`" class="accessible-dialog-title">{{ title }}</h2>
+          <slot />
+        </section>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <style scoped>

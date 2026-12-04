@@ -13,8 +13,11 @@
 }
 
 .shared-dialog-overlay.is-open {
-  opacity: 1;
   pointer-events: auto;
+}
+
+.shared-dialog-overlay.is-open:not(.accessible-dialog-enter-from) {
+  opacity: 1;
 }
 
 .shared-dialog {
@@ -28,7 +31,7 @@
   transition: transform 0.24s ease;
 }
 
-.shared-dialog-overlay.is-open .shared-dialog {
+.shared-dialog-overlay.is-open:not(.accessible-dialog-enter-from) .shared-dialog {
   transform: translateY(0) scale(1);
 }
 
@@ -72,8 +75,11 @@
 }
 
 .sliding-sheet-overlay.is-open {
-  opacity: 1;
   pointer-events: auto;
+}
+
+.sliding-sheet-overlay.is-open:not(.accessible-dialog-enter-from) {
+  opacity: 1;
 }
 
 .sliding-sheet {
@@ -89,7 +95,7 @@
   transition: transform var(--motion-sheet) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.sliding-sheet-overlay.is-open .sliding-sheet {
+.sliding-sheet-overlay.is-open:not(.accessible-dialog-enter-from) .sliding-sheet {
   transform: translateY(0);
 }
 
