@@ -142,9 +142,10 @@ export function useSignupSubmission({
       const refreshed = await refreshAfterWrite(pageKey)
       if (refreshed === null) return
       setSignupOpen(false, { restoreFocus: false })
+      const copy = total <= 0 ? '已取消本次報名。' : isUpdatingExistingSignup ? `報名人數已更新為 ${total} 位。` : `已送出 ${total} 位的報名。`
       setSuccessDialogOpen(true, {
         title: total <= 0 ? '報名已取消' : isUpdatingExistingSignup ? '報名已更新' : '報名已送出',
-        copy: withRefreshNotice(total <= 0 ? '已取消報名，名單將同步更新。' : `${isUpdatingExistingSignup ? '已更新報名 ' : '已送出報名 '}${total} 位，請稍候確認名單是否成功加入`, refreshed),
+        copy: withRefreshNotice(copy, refreshed),
         buttonText: '確認',
       })
     } catch {

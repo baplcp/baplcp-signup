@@ -3,8 +3,8 @@ import { nextTick, reactive, ref } from 'vue'
 export function usePageFeedback() {
   const dialog = reactive({
     open: false,
-    title: '報名已送出',
-    copy: '已送出報名 0 位，請稍候確認名單是否成功加入',
+    title: '',
+    copy: '',
     buttonText: '確認',
     onButtonClick: null,
   })
@@ -16,8 +16,8 @@ export function usePageFeedback() {
   }
 
   function show(options, focusAfterClose = null) {
-    dialog.title = options.title ?? dialog.title
-    dialog.copy = options.copy ?? dialog.copy
+    dialog.title = options.title ?? ''
+    dialog.copy = options.copy ?? ''
     dialog.buttonText = options.buttonText ?? '確認'
     dialog.onButtonClick = options.onButtonClick ?? null
     returnFocus = focusAfterClose

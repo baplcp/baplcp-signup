@@ -26,6 +26,7 @@ export function useActivityPageSnapshot({ liffStore, loadPage, subscribe, unsubs
   let refreshTimer = null
   let refreshInFlight = false
   let refreshPending = false
+  let latestRefresh = null
 
   const overrides = useActivityPageOverrides({ getKey: () => key, getRevision: () => revision, refresh })
   const seasonRegistrations = computed(() => overrides.applyPayments(page.value?.season_registrations ?? []))
@@ -62,6 +63,7 @@ export function useActivityPageSnapshot({ liffStore, loadPage, subscribe, unsubs
     if (refreshTimer) clearTimeout(refreshTimer)
     refreshTimer = null
     refreshPending = false
+    latestRefresh = null
     if (channel) unsubscribe(channel)
     channel = null
   }
@@ -118,7 +120,14 @@ export function useActivityPageSnapshot({ liffStore, loadPage, subscribe, unsubs
 
   async function refresh() {
     if (!key || activityLoadState.value !== 'ready') return false
-    return load(key, false)
+    const currentKey = key
+    const pendingRefresh = load(currentKey, false).then(refreshed => {
+      // A newer refresh for this page can apply the snapshot on behalf of this request.
+      if (!refreshed && key === currentKey && latestRefresh !== pendingRefresh) return latestRefresh
+      return refreshed
+    })
+    latestRefresh = pendingRefresh
+    return pendingRefresh
   }
 
   async function flushRefresh() {

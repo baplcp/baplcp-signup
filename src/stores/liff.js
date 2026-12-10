@@ -1,13 +1,15 @@
 import liff from '@line/liff'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { LIFF_ID } from '~/config/env'
+import { LIFF_ID, SUPABASE_URL } from '~/config/env'
+import { isLocalDevProject, LOCAL_DEV_LOGIN, LOCAL_DEV_USER_ID } from '../../supabase/functions/_shared/local-dev-project.ts'
 import { syncMemberProfile, updateMemberGender } from '~/services/memberProfileService'
 import { supabase } from '~/utils/supabase'
-import { consumeOAuthCallback, hasLineOAuthCallback, popPostOAuthRedirect, LINE_OAUTH_REDIRECT_URI } from '~/utils/lineOAuth'
+import { consumeOAuthCallback, hasLineOAuthCallback, LINE_OAUTH_REDIRECT_URI } from '~/utils/lineOAuth'
 
 const EXTERNAL_OAUTH_SESSION_KEY = 'line-oauth-session'
 const EXTERNAL_OAUTH_SESSION_SKEW_MS = 60 * 1000
+const isLocalDevelopment = () => import.meta.env.DEV && ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
 export const useLiffStore = defineStore('liff', () => {
   let initializationPromise = null
@@ -155,11 +157,18 @@ export const useLiffStore = defineStore('liff', () => {
   }
 
   async function initializeClient() {
-    if (import.meta.env.DEV) {
-      userId.value = 'dev-user-001'
-      displayName.value = 'Dev User'
-      pictureUrl.value = null
-      startMemberProfileSync('dev-user-001', 'Dev User')
+    if (isLocalDevelopment()) {
+      if (isLocalDevProject(SUPABASE_URL)) {
+        lineAccessToken.value = LOCAL_DEV_LOGIN
+        await startMemberProfileSync(LOCAL_DEV_USER_ID, 'Dev User')
+        if (memberProfileError.value) {
+          lineAccessToken.value = null
+          console.warn('本機登入失敗，請檢查 dev Supabase 的 dev-user-001 帳號與 Edge Function 部署。')
+        } else {
+          userId.value = LOCAL_DEV_USER_ID
+          displayName.value = 'Dev User'
+        }
+      }
       initialized.value = true
       return
     }
@@ -183,7 +192,7 @@ export const useLiffStore = defineStore('liff', () => {
     if (oauthCode) {
       try {
         const { data, error } = await supabase.functions.invoke('line-token', {
-          body: { code: oauthCode, redirectUri: LINE_OAUTH_REDIRECT_URI },
+          body: { code: oauthCode.code, codeVerifier: oauthCode.codeVerifier, redirectUri: LINE_OAUTH_REDIRECT_URI },
         })
         if (!error && data?.userId && data?.displayName && data?.accessToken) {
           saveExternalOAuthSession(data)
@@ -194,7 +203,7 @@ export const useLiffStore = defineStore('liff', () => {
             accessToken: data.accessToken,
           })
           // 還原登入前的頁面，交由 App.vue 透過 router.replace 處理
-          const targetHash = popPostOAuthRedirect()
+          const targetHash = oauthCode.redirectHash
           if (targetHash && targetHash !== '#/') {
             pendingRedirect.value = targetHash.startsWith('#') ? targetHash.slice(1) : targetHash
           }
@@ -276,7 +285,7 @@ export const useLiffStore = defineStore('liff', () => {
   async function getLineAccessToken() {
     await initialize()
     if (lineAccessToken.value) return lineAccessToken.value
-    if (!import.meta.env.DEV && liff.isLoggedIn()) {
+    if (!isLocalDevelopment() && liff.isLoggedIn()) {
       lineAccessToken.value = liff.getAccessToken()
       return lineAccessToken.value
     }
@@ -297,6 +306,7 @@ export const useLiffStore = defineStore('liff', () => {
     initializationPromise = null
     memberProfilePromise = null
     memberProfileInitialized.value = false
+    if (isLocalDevelopment()) return initialize()
     liff.login({ redirectUri: window.location.href })
   }
 

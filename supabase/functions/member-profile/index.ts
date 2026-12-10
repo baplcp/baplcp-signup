@@ -1,43 +1,9 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getTaiwanDateAndHour } from '../_shared/taiwan-date.ts'
-import { isLocalDevAdminRequest, requireOrganizer } from '../_shared/function-utils.ts'
+import { corsHeaders, getAuthenticatedProfile, isOrganizer, jsonResponse, normalizeId, readJsonBody, requireOrganizer } from '../_shared/function-utils.ts'
 
 const PARTICIPATION_COUNT_START_DATE = '2026-07-03'
-
-const ALLOWED_ORIGINS = ['https://baplcp.github.io', 'http://localhost:5173', 'http://localhost:4173']
-const CORS_PRELIGHT_MAX_AGE_SECONDS = '86400'
-
-function corsHeaders(origin: string) {
-  const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0]
-  return {
-    'Access-Control-Allow-Origin': allowed,
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-client-info, apikey, x-line-access-token',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Max-Age': CORS_PRELIGHT_MAX_AGE_SECONDS,
-  }
-}
-
-function jsonResponse(body: Record<string, unknown>, status: number, origin: string) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...corsHeaders(origin) },
-  })
-}
-
-async function getLineProfile(accessToken: string) {
-  const profileRes = await fetch('https://api.line.me/v2/profile', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
-  if (!profileRes.ok) throw new Error('invalid_line_token')
-  const profile = await profileRes.json()
-  if (!profile?.userId || !profile?.displayName) throw new Error('invalid_line_profile')
-  return {
-    userId: profile.userId,
-    displayName: profile.displayName,
-    pictureUrl: profile.pictureUrl ?? null,
-  }
-}
 
 serve(async req => {
   const origin = req.headers.get('origin') ?? ''
@@ -51,21 +17,42 @@ serve(async req => {
   }
 
   try {
-    const body = await req.json()
+    const body = await readJsonBody(req)
     const action = body?.action
-    const isDevAdmin = !req.headers.get('x-line-access-token') && isLocalDevAdminRequest(origin) && (action === 'list-members' || action === 'approve-member')
     const lineAccessToken = req.headers.get('x-line-access-token')
-    if (!lineAccessToken && !isDevAdmin) return jsonResponse({ error: 'missing_line_token' }, 401, origin)
+    if (!lineAccessToken) return jsonResponse({ error: 'missing_line_token' }, 401, origin)
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
     if (!supabaseUrl || !supabaseKey) return jsonResponse({ error: 'server_misconfigured' }, 500, origin)
 
-    const profile = isDevAdmin ? { userId: 'dev-user-001', displayName: 'Dev Admin', pictureUrl: null } : await getLineProfile(lineAccessToken!)
+    const profile = await getAuthenticatedProfile(lineAccessToken, supabaseUrl, supabaseKey)
     const supabase = createClient(supabaseUrl, supabaseKey)
 
+    if (action === 'my-registration-sources') {
+      const { data, error } = await supabase.rpc('get_my_registration_sources', { p_user_id: profile.userId })
+      if (error) throw error
+      return jsonResponse(data, 200, origin)
+    }
+
+    if (action === 'registration-roster') {
+      const activityId = body.activityId == null ? null : normalizeId(body.activityId)
+      const dateId = body.activityDateId == null ? null : normalizeId(body.activityDateId)
+      if ((body.activityId != null && !activityId) || (body.activityDateId != null && !dateId)) {
+        return jsonResponse({ error: 'invalid_activity_id' }, 400, origin)
+      }
+      const params = { p_activity_id: activityId, p_activity_date_id: dateId }
+      const organizer = await isOrganizer(supabase, profile.userId)
+      if (body.organizerOnly === true && !organizer) return jsonResponse({ error: 'forbidden' }, 403, origin)
+      const { data, error } = organizer
+        ? await supabase.rpc('get_activity_page', params)
+        : await supabase.rpc('get_registration_roster', { ...params, p_season_page: body.seasonPage === true, p_viewer: profile.userId })
+      if (error) throw error
+      return jsonResponse({ page: data }, 200, origin)
+    }
+
     if (action === 'list-members' || action === 'approve-member') {
-      if (!isDevAdmin) await requireOrganizer(supabase, profile.userId)
+      await requireOrganizer(supabase, profile.userId)
       if (action === 'list-members') {
         const members = []
         const pageSize = 500
@@ -111,12 +98,11 @@ serve(async req => {
     if (action === 'sync') {
       const countPromise =
         body?.includeParticipationCount === true
-          ? supabase
-              .rpc('count_past_participations', {
+          ? Promise.resolve(supabase.rpc('count_past_participations', {
                 p_user_id: profile.userId,
                 p_start_date: PARTICIPATION_COUNT_START_DATE,
                 p_end_date: getTaiwanDateAndHour().date,
-              })
+              }))
               .then(({ data, error }) => {
                 if (error) {
                   console.warn('participation count unavailable', error)
@@ -187,6 +173,8 @@ serve(async req => {
     return jsonResponse({ error: 'unknown_action' }, 400, origin)
   } catch (e) {
     const message = e instanceof Error ? e.message : 'internal_error'
+    if (message === 'payload_too_large') return jsonResponse({ error: message }, 413, origin)
+    if (message === 'server_misconfigured') return jsonResponse({ error: message }, 500, origin)
     const status = ['invalid_line_token', 'invalid_line_profile'].includes(message) ? 401 : message === 'forbidden' ? 403 : 400
     console.error('member-profile error', message)
     return jsonResponse({ error: message }, status, origin)

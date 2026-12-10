@@ -1,12 +1,11 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { calculateSeasonTotals } from '../_shared/activity-fees.ts'
-import { corsHeaders, getLineProfile, isLocalDevAdminRequest, jsonResponse, normalizeId } from '../_shared/function-utils.ts'
+import { corsHeaders, getAuthenticatedProfile, jsonResponse, normalizeId, readJsonBody } from '../_shared/function-utils.ts'
 import { parseActivityPayload } from '../_shared/input-validation.ts'
 
 type OrganizerIdentity = {
-  userId: string | null
-  isDevAdmin: boolean
+  userId: string
 }
 
 function cleanActivityPayload(input: unknown) {
@@ -23,15 +22,11 @@ function cleanActivityPayload(input: unknown) {
   }
 }
 
-async function resolveOrganizerIdentity(req: Request, origin: string): Promise<OrganizerIdentity> {
+async function resolveOrganizerIdentity(req: Request, supabaseUrl: string, supabaseKey: string): Promise<OrganizerIdentity> {
   const lineAccessToken = req.headers.get('x-line-access-token')
   if (lineAccessToken) {
-    const profile = await getLineProfile(lineAccessToken)
-    return { userId: profile.userId, isDevAdmin: false }
-  }
-
-  if (isLocalDevAdminRequest(origin)) {
-    return { userId: null, isDevAdmin: true }
+    const profile = await getAuthenticatedProfile(lineAccessToken, supabaseUrl, supabaseKey)
+    return { userId: profile.userId }
   }
 
   throw new Error('missing_line_token')
@@ -45,9 +40,7 @@ async function writeActivity(supabase: any, organizerIdentity: OrganizerIdentity
 }
 
 async function deleteActivity(supabase: any, organizerIdentity: OrganizerIdentity, activityId: string | number) {
-  const result = organizerIdentity.isDevAdmin
-    ? supabase.from('seasons').delete().eq('id', activityId)
-    : supabase.rpc('delete_activity_v1', { p_activity_id: activityId, p_organizer_user_id: organizerIdentity.userId })
+  const result = supabase.rpc('delete_activity_v1', { p_activity_id: activityId, p_organizer_user_id: organizerIdentity.userId })
   const { error } = await result
   if (error) throw error
 }
@@ -68,8 +61,8 @@ serve(async req => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
     if (!supabaseUrl || !supabaseKey) return jsonResponse({ error: 'server_misconfigured' }, 500, origin)
 
-    const organizerIdentity = await resolveOrganizerIdentity(req, origin)
-    const body = await req.json()
+    const body = await readJsonBody(req)
+    const organizerIdentity = await resolveOrganizerIdentity(req, supabaseUrl, supabaseKey)
     const action = body?.action
     const supabase = createClient(supabaseUrl, supabaseKey)
 
@@ -97,6 +90,8 @@ serve(async req => {
     return jsonResponse({ error: 'unknown_action' }, 400, origin)
   } catch (e) {
     const message = e instanceof Error ? e.message : 'internal_error'
+    if (message === 'payload_too_large') return jsonResponse({ error: message }, 413, origin)
+    if (message === 'server_misconfigured') return jsonResponse({ error: message }, 500, origin)
     const status = ['missing_line_token', 'invalid_line_token', 'invalid_line_profile'].includes(message) ? 401 : message === 'forbidden' ? 403 : 400
     console.error('activity-admin error', message)
     return jsonResponse({ error: message }, status, origin)

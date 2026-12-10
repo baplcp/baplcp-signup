@@ -1,9 +1,11 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { rejectUnauthorizedCron } from '../_shared/function-utils.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { fetchRegistrationGuests, fetchSeasonRegistrationDateStatuses } from '../_shared/normalized-collection-data.ts'
 import { pickupGuestPriorityCutoff, sortPickupParticipants } from '../_shared/pickup-priority.ts'
 import { getTaiwanDateAndHour } from '../_shared/taiwan-date.ts'
 import { seasonPlanCoversDate } from '../_shared/season-plan.ts'
+import { deliverNotifications, enqueueNotification, LinePushError, pushScheduledMessage } from '../_shared/scheduled-notifications.ts'
 
 // 季打方案的分界點只看第一場日期，取最早一場即可判斷涵蓋範圍。
 async function fetchFirstActivityDate(supabase: any, activityId: number): Promise<string[]> {
@@ -12,17 +14,8 @@ async function fetchFirstActivityDate(supabase: any, activityId: number): Promis
   return (data || []).map((row: { activity_date: string }) => row.activity_date)
 }
 
-async function pushMessage(token: string, groupId: string, message: Record<string, unknown>): Promise<void> {
-  const res = await fetch('https://api.line.me/v2/bot/message/push', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ to: groupId, messages: [message] }),
-  })
-  if (!res.ok) throw new Error(`LINE push failed: ${await res.text()}`)
-}
-
 // 逐一找出不在群組的 key，換成純文字後重試，其餘人維持 @mention
-async function sendWithGranularFallback(token: string, groupId: string, text: string, substitution: Record<string, unknown>, fallbackNames: Record<string, string>): Promise<void> {
+async function sendWithGranularFallback(token: string, groupId: string, retryKey: string, text: string, substitution: Record<string, unknown>, fallbackNames: Record<string, string>): Promise<void> {
   let currentText = text
   const sub = { ...substitution }
   const maxRetries = Object.keys(substitution).length + 1
@@ -30,10 +23,11 @@ async function sendWithGranularFallback(token: string, groupId: string, text: st
   for (let i = 0; i <= maxRetries; i++) {
     try {
       const message = Object.keys(sub).length > 0 ? { type: 'textV2', text: currentText, substitution: sub } : { type: 'text', text: currentText }
-      await pushMessage(token, groupId, message)
+      await pushScheduledMessage(token, groupId, message, retryKey)
       return
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      if (!(e instanceof LinePushError) || e.status !== 400) throw e
+      const msg = e.responseBody
       if (!msg.includes('not found in the group') && !msg.includes('in the request body is invalid')) throw e
 
       // 嘗試從錯誤訊息找出哪個特定 key 失敗，例如 substitution["m3"].mentionee
@@ -43,7 +37,6 @@ async function sendWithGranularFallback(token: string, groupId: string, text: st
         // 將所有剩餘 mention 換成純文字後送出
         const remainingKeys = Object.keys(sub)
         if (remainingKeys.length === 0) throw e
-        console.warn(`Substitution error without specific key, replacing all ${remainingKeys.length} mentions with plain text`)
         for (const k of remainingKeys) {
           const plainName = fallbackNames[k]
           if (plainName !== undefined) currentText = currentText.replace(`{${k}}`, plainName)
@@ -55,7 +48,6 @@ async function sendWithGranularFallback(token: string, groupId: string, text: st
       const plainName = fallbackNames[failedKey]
       if (plainName === undefined) throw e
 
-      console.warn(`User key ${failedKey} not in group, replacing with plain text: ${plainName}`)
       currentText = currentText.replace(`{${failedKey}}`, plainName)
       delete sub[failedKey]
     }
@@ -68,10 +60,12 @@ type ConfirmedUser = { userId: string; displayName: string; guestCount: number; 
 function registrationMember(registration: { member?: { user_id?: string; display_name?: string } | Array<{ user_id?: string; display_name?: string }> }) {
   const member = Array.isArray(registration.member) ? registration.member[0] : registration.member
   if (!member?.user_id) throw new Error('registration_member_not_found')
-  return member
+  return { ...member, user_id: member.user_id }
 }
 
-serve(async _req => {
+serve(async req => {
+  const rejected = rejectUnauthorizedCron(req)
+  if (rejected) return rejected
   try {
     const lineToken = Deno.env.get('LINE_CHANNEL_ACCESS_TOKEN_SUB')
     const lineGroupId = Deno.env.get('LINE_GROUP_ID_NOTIFY')
@@ -89,11 +83,7 @@ serve(async _req => {
     })
     if (actErr) throw actErr
 
-    if (!activities?.length) return new Response(JSON.stringify({ notified: 0 }), { status: 200, headers: { 'Content-Type': 'application/json' } })
-
     const { data: organizers } = await supabase.from('members').select('user_id, display_name').eq('role', 'organizer')
-
-    let notified = 0
 
     for (const activity of activities ?? []) {
       const targetActivityDates = [{ id: activity.activity_date_id, activity_date: activity.activity_date }]
@@ -279,12 +269,13 @@ serve(async _req => {
         const vacancyLine = remainingSlots > 0 ? `目前還缺 ${remainingSlots} 人，歡迎再報名！\n\n` : ''
         const messageText = (header + (pickupLine ? `本週臨打\n${pickupLine}\n\n` : '') + (seasonLine ? `本週季打\n${seasonLine}\n\n` : '') + genderLine + vacancyLine + footer).trimEnd()
 
-        await sendWithGranularFallback(lineToken, lineGroupId, messageText, substitution, fallbackNames)
-        console.log(`Reminded: season ${activity.season_id} (${targetDate}), pickup: ${confirmedPickup.length}, season: ${confirmedSeason.length}`)
-        notified++
+        await enqueueNotification(supabase, 'activity-reminder', `${activity.season_id}:${targetActivityDate.id}`, { messageText, substitution, fallbackNames })
       }
     }
 
+    const notified = await deliverNotifications(supabase, 'activity-reminder', job =>
+      sendWithGranularFallback(lineToken, lineGroupId, job.retry_key, job.payload.messageText as string, job.payload.substitution as Record<string, unknown>, job.payload.fallbackNames as Record<string, string>)
+    )
     return new Response(JSON.stringify({ notified }), { status: 200, headers: { 'Content-Type': 'application/json' } })
   } catch (e) {
     console.error('notify-activity-reminder error', e)

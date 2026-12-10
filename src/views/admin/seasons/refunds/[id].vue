@@ -5,10 +5,12 @@ import UiFeedback from '~/components/ui/UiFeedback.vue'
 import UiSegmentedControl from '~/components/ui/UiSegmentedControl.vue'
 import { getActivity } from '~/services/activityService'
 import { listSeasonRegistrations } from '~/services/registrationService'
+import { useLiffStore } from '~/stores/liff'
 import { normalizeSeasonPlan, seasonFeePerSession, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff } from '~/utils/seasonPlan'
 import { formatTaiwanMonthDay } from '~/utils/taiwanDate'
 
 const route = useRoute()
+const liffStore = useLiffStore()
 const activityId = Number(route.params.id)
 
 const activity = ref(null)
@@ -75,7 +77,7 @@ async function loadRefundDetail() {
   isLoading.value = true
   loadError.value = false
   try {
-    const [act, regs] = await Promise.all([getActivity(activityId), listSeasonRegistrations(activityId)])
+    const [act, regs] = await Promise.all([getActivity(activityId), listSeasonRegistrations(activityId, liffStore)])
     activity.value = act
     registrations.value = regs
   } catch {

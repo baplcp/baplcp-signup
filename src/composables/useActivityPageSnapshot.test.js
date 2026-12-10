@@ -95,13 +95,15 @@ test('a confirmed payment stays visible after refresh failure until fresh data a
 
   await snapshot.open({ id: '7', dateId: '1', season: false })
   fail = true
-  await snapshot.updatePayment({ _memberType: 'self', _regId: 'registration-1' }, 'paid_court', async () => {})
+  await snapshot.updatePayment({ _memberType: 'self', _regId: 'registration-1' }, 'paid_court', async desired => {
+    assert.equal(desired, true)
+  })
   assert.equal(snapshot.registrations.value[0].paid_court, true)
 
   fail = false
   await snapshot.refresh()
-  assert.equal(snapshot.registrations.value[0].paid_court, true)
-  assert.equal(snapshot.isStale.value, true)
+  assert.equal(snapshot.registrations.value[0].paid_court, false)
+  assert.equal(snapshot.isStale.value, false)
 
   paid = true
   await snapshot.refresh()

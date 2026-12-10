@@ -199,6 +199,7 @@ else {
     foreach ($functionName in $failed) {
         Write-Host "  - $functionName"
     }
+    Pause-And-Exit 1
 }
 
 Pause-And-Exit 0
