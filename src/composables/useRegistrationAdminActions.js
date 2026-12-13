@@ -55,14 +55,16 @@ export function useRegistrationAdminActions({
     removeDialog.member = null
     const registration = registrations.value.find(item => item.id === member?._regId)
     if (member?._memberType !== 'guest' && !registration) return
+    // 只有季打報名頁能移除季報名；單次場次頁的季打成員不在 registrations 內，上面已略過。
+    const isSeasonRegistration = member._isSeasonSignup === true
     const pageKey = getPageKey()
     try {
       await invokeRegistrationAction(liffStore, {
         action: 'admin-remove-member',
         activityId: activityData.value?.id,
-        activityDate: getActivityDate(),
+        activityDate: isSeasonRegistration ? null : getActivityDate(),
         registrationId: registration?.id || null,
-        memberType: member._memberType,
+        memberType: isSeasonRegistration ? 'season_self' : member._memberType,
         guestId: member._guestId,
       })
     } catch {
