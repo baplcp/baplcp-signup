@@ -81,7 +81,7 @@ export async function handleRegistrationAction(context: RegistrationActionContex
     await requireOrganizer(supabase, profile.userId)
     const { activityDate, memberType, field, paid } = body
     const remove = action === 'admin-remove-member'
-    if (memberType !== 'self' && memberType !== 'guest' && (memberType !== 'season_self' || remove)) {
+    if (memberType !== 'self' && memberType !== 'guest' && memberType !== 'season_self') {
       return { body: { error: 'invalid_member_type' }, status: 400 }
     }
     if (!remove && ((field !== 'paid_court' && field !== 'paid_ac') || typeof paid !== 'boolean')) {
