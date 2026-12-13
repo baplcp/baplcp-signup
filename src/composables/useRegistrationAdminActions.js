@@ -19,13 +19,15 @@ export function useRegistrationAdminActions({
 
   async function togglePayment(member, field) {
     try {
+      // 季打報名頁的名單是沒有場次日期的季報名列，後端須以 season_self 比對。
+      const isSeasonRegistration = member._memberType === 'season_self' || member._isSeasonSignup === true
       await updatePayment(member, field, paid => {
         return invokeRegistrationAction(liffStore, {
           action: 'admin-set-payment',
           activityId: activityData.value?.id,
-          activityDate: member._memberType === 'season_self' ? null : getActivityDate(),
+          activityDate: isSeasonRegistration ? null : getActivityDate(),
           registrationId: member._regId || null,
-          memberType: member._memberType,
+          memberType: isSeasonRegistration ? 'season_self' : member._memberType,
           guestId: member._guestId,
           field,
           paid,

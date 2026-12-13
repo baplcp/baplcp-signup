@@ -92,7 +92,7 @@ export function useActivityMemberLists({ activityData, activityType, resolvedDat
     } else {
       registrations.value.forEach(reg => {
         if (!reg.cancelled_at && reg.is_self_registration) {
-          members.push(registrationSelfEntry(reg, 'self', reg.created_at, memberGenders.value, { seasonPlan: reg.season_plan }))
+          members.push(registrationSelfEntry(reg, 'self', reg.created_at, memberGenders.value, { seasonPlan: reg.season_plan, _isSeasonSignup: true }))
         }
       })
       members.sort((a, b) => new Date(a._ts) - new Date(b._ts))
