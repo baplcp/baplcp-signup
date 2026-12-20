@@ -191,6 +191,7 @@ export function useActiveActivityPage() {
     activityType,
     isStale: snapshot.isStale,
     pageClasses: computed(() => viewModels.activity.pageClasses),
+    pageTheme: computed(() => viewModels.activity.pageTheme),
     showHeroCat: computed(() => viewModels.activity.showHeroCat),
     heroTitle: computed(() => viewModels.activity.heroTitle),
     isLoading,

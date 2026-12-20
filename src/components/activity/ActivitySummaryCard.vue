@@ -325,6 +325,10 @@ onUnmounted(() => document.removeEventListener('click', handleDocumentClick))
   box-shadow: var(--shadow-primary-card);
 }
 
+.theme-xmas .summary-card--primary {
+  box-shadow: 2px 2px 28px rgba(190, 137, 66, 0.3);
+}
+
 .summary-card--muted {
   box-shadow: 2px 2px 28px rgba(143, 149, 178, 0.24);
 }

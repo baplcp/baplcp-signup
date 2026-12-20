@@ -2,6 +2,7 @@ import { computed, reactive } from 'vue'
 import { formatTaiwanTime, getTaiwanDateString, getTaiwanWeekday } from '~/utils/taiwanDate'
 import { SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_QUARTER, seasonPlanLabel } from '~/utils/seasonPlan'
 import { getSeasonTabMembers, getVacancyCount } from '~/utils/activityViewModelRules'
+import { getActivityPageTheme } from '~/config/activityPageThemes'
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
@@ -24,14 +25,15 @@ export function useActiveActivityViewModels({
 }) {
   const { signupOpen, selectedSeasonPlan, mySeasonPlans, seasonPlans, availableSeasonPlans, selectableSeasonPlans, isSeasonLeaveMode, isRegistrationOpen, submittedTotal, hasSubmittedSignup } =
     signupInteraction
-  const pageClasses = computed(() => [{ 'signup-open': signupOpen.value }, `hero-${activityType.value}`])
+  const pageTheme = computed(() => getActivityPageTheme(activityType.value, resolvedDate.value))
+  const pageClasses = computed(() => [{ 'signup-open': signupOpen.value }, `hero-${activityType.value}`, pageTheme.value?.className])
   const showHeroCat = computed(() => activityType.value === 'latest' || activityType.value === 'pickup' || activityType.value === 'season')
   const heroTitle = computed(() => {
     if (activityType.value === 'season') return activityData.value?.title || '季打報名'
     if (activityType.value === 'upcoming') return '即將到來的球局'
     if (activityType.value === 'ended') return '已結束的球局'
     if (activityType.value === 'pending') return ''
-    return '最新球局報名'
+    return pageTheme.value?.heroTitle || '最新球局報名'
   })
 
   const summaryDate = computed(() => {
@@ -196,6 +198,7 @@ export function useActiveActivityViewModels({
     activity: reactive({
       activityData,
       pageClasses,
+      pageTheme,
       showHeroCat,
       heroTitle,
       isLoading,
