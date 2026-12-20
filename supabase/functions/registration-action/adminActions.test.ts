@@ -57,3 +57,13 @@ Deno.test('management rejects a mismatched session, season, participant type or 
   const member = setup('member')
   await assertRejects(() => handleRegistrationAction(member.context, 'admin-set-payment', member.input), Error, 'forbidden')
 })
+
+Deno.test('a season registration can be removed only as a season participant', async () => {
+  const { row, context, input } = setup()
+  row.activity_date_id = null
+  assertEquals((await handleRegistrationAction(context, 'admin-remove-member', input)).status, 404)
+  assertEquals(row.cancelled_at, null)
+  const result = await handleRegistrationAction(context, 'admin-remove-member', { memberType: 'season_self', registrationId: targetId })
+  assertEquals(result.status, 200)
+  assertEquals(row.cancelled_at, context.submitTime)
+})
