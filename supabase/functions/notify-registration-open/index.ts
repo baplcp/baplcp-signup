@@ -10,9 +10,31 @@ function formatTime(time: string | null): string {
 
 const NOTIFICATION_TYPE_LABELS = { season: '季打', 'late-season': '後季', pickup: '臨打' } as const
 
+const DEFAULT_HERO_URL = 'https://baplcp.github.io/baplcp-signup/images/thumbnail.jpg'
+const DEFAULT_ACCENT_COLOR = '#5768ff'
+
+type CardOverride = {
+  heroUrl?: string
+  accentColor?: string
+  title?: string
+  extraRow?: { label: string; text: string }
+}
+
+// 單場臨打的限定版卡片，以活動日期（台灣日期 YYYY-MM-DD）為 key；該場通知發出後即不再命中，可隨時移除。
+const PICKUP_CARD_OVERRIDES: Record<string, CardOverride> = {
+  '2026-12-27': {
+    heroUrl: 'https://baplcp.github.io/baplcp-signup/images/thumbnail-xmas-2026.jpg',
+    accentColor: '#c2203f',
+    title: '週日臨打報名-聖誕篇',
+    extraRow: { label: '🎄Dress Code', text: '請穿著紅色或綠色上衣' },
+  },
+}
+
 function buildRegistrationOpenFlexMessage(notification: Notification, registrationUrl: string): Record<string, unknown> {
   const typeLabel = NOTIFICATION_TYPE_LABELS[notification.type]
-  const notifyTitle = notification.type === 'pickup' && notification.pickupLabel ? notification.pickupLabel : notification.title
+  const override: CardOverride = (notification.type === 'pickup' && PICKUP_CARD_OVERRIDES[notification.activityDate]) || {}
+  const accentColor = override.accentColor ?? DEFAULT_ACCENT_COLOR
+  const notifyTitle = override.title ?? (notification.type === 'pickup' && notification.pickupLabel ? notification.pickupLabel : notification.title)
   const date = notification.activityDate || '未提供日期'
   const time = notification.startTime && notification.endTime ? `${notification.startTime}~${notification.endTime}` : '未提供時間'
   const location = notification.location || '未提供地點'
@@ -24,7 +46,7 @@ function buildRegistrationOpenFlexMessage(notification: Notification, registrati
       type: 'bubble',
       hero: {
         type: 'image',
-        url: 'https://baplcp.github.io/baplcp-signup/images/thumbnail.jpg',
+        url: override.heroUrl ?? DEFAULT_HERO_URL,
         size: 'full',
         aspectRatio: '20:13',
         aspectMode: 'cover',
@@ -42,7 +64,7 @@ function buildRegistrationOpenFlexMessage(notification: Notification, registrati
             type: 'text',
             text: `${typeLabel}報名將於 5 分鐘後開始`,
             weight: 'bold',
-            color: '#5768ff',
+            color: accentColor,
             size: 'xs',
           },
           {
@@ -88,6 +110,19 @@ function buildRegistrationOpenFlexMessage(notification: Notification, registrati
                   { type: 'text', text: location, color: '#111827', size: 'sm', wrap: true, flex: 4 },
                 ],
               },
+              ...(override.extraRow
+                ? [
+                    {
+                      type: 'text',
+                      size: 'sm',
+                      wrap: true,
+                      contents: [
+                        { type: 'span', text: `${override.extraRow.label}  `, color: '#6b7280' },
+                        { type: 'span', text: override.extraRow.text, color: '#111827' },
+                      ],
+                    },
+                  ]
+                : []),
             ],
           },
         ],
@@ -99,7 +134,7 @@ function buildRegistrationOpenFlexMessage(notification: Notification, registrati
           {
             type: 'button',
             style: 'primary',
-            color: '#5768ff',
+            color: accentColor,
             action: {
               type: 'uri',
               label: '立即前往',
