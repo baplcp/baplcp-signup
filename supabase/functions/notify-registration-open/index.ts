@@ -23,9 +23,9 @@ type CardOverride = {
 // 單場臨打的限定版卡片，以活動日期（台灣日期 YYYY-MM-DD）為 key；該場通知發出後即不再命中，可隨時移除。
 const PICKUP_CARD_OVERRIDES: Record<string, CardOverride> = {
   '2026-12-27': {
-    heroUrl: 'https://baplcp.github.io/baplcp-signup/images/thumbnail-xmas-2026.jpg',
-    accentColor: '#c2203f',
-    title: '週日臨打報名-聖誕篇',
+    heroUrl: 'https://baplcp.github.io/baplcp-signup/images/thumbnail-xmas-2026-gold.jpg',
+    accentColor: '#d5a262',
+    title: '週日臨打報名🎄',
     extraRow: { label: '🎄Dress Code', text: '請穿著紅色或綠色上衣' },
   },
 }
