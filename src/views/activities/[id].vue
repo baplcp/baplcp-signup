@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import ActivityAllDatesDialog from '~/components/activity/ActivityAllDatesDialog.vue'
 import UiAlertDialog from '~/components/ui/UiAlertDialog.vue'
 import UiDialog from '~/components/ui/UiDialog.vue'
@@ -12,7 +13,7 @@ import { useActiveActivityPage } from '~/composables/useActiveActivityPage'
 
 const { navigation, activity, summary, members, signup, dialogs, admin, elementRefs, actions } = useActiveActivityPage()
 const { router } = navigation
-const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
+const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageTheme?.heroCatImage || 'images/cat-hide.png'))
 </script>
 
 <template>
@@ -62,6 +63,11 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
       @update:ac-enabled="actions.updateAcEnabled"
       @view-dates="dialogs.showAllDatesDialog = true"
     />
+
+    <p v-if="activity.pageTheme?.notice" class="theme-notice">
+      <span class="theme-notice-label">{{ activity.pageTheme.notice.label }}</span>
+      <span class="theme-notice-text">{{ activity.pageTheme.notice.text }}</span>
+    </p>
 
     <ActivityMemberSection
       :tabs="members.segmentTabs"
@@ -233,6 +239,102 @@ const heroCatImage = import.meta.env.BASE_URL + 'images/cat-hide.png'
 
 .active-activity-page.hero-season {
   background: linear-gradient(180deg, #c87416 0%, #d4820f 7%, #e09a3a 13%, #f0bf78 20%, #fae1b8 27%, #fff 35%, #fff 100%);
+}
+
+/* 12/27 聖誕限定：沿用通知卡片的金色 #d5a262。 */
+.active-activity-page.theme-xmas {
+  background: linear-gradient(180deg, #c4904d 0%, #cc9a57 7%, #d5a262 13%, #e6c79d 20%, #f5e7d2 27%, #fff 35%, #fff 100%);
+}
+
+/* 飄雪：兩層雪花各自往下位移一個圖樣高度後循環，速度不同以製造遠近感。 */
+.theme-xmas .hero::before,
+.theme-xmas .hero::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  bottom: 0;
+  background-repeat: repeat;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.theme-xmas .hero::before {
+  top: -160px;
+  background-image:
+    radial-gradient(circle at 30px 40px, rgba(255, 255, 255, 0.95) 0 3px, transparent 3.5px), radial-gradient(circle at 120px 110px, rgba(255, 255, 255, 0.9) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 170px 20px, rgba(255, 255, 255, 0.85) 0 2px, transparent 2.5px);
+  background-size: 200px 160px;
+  animation: xmas-snow-near 7s linear infinite;
+}
+
+.theme-xmas .hero::after {
+  top: -110px;
+  background-image:
+    radial-gradient(circle at 20px 70px, rgba(255, 255, 255, 0.7) 0 1.5px, transparent 2px), radial-gradient(circle at 80px 20px, rgba(255, 255, 255, 0.6) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 115px 90px, rgba(255, 255, 255, 0.55) 0 1px, transparent 1.5px);
+  background-size: 140px 110px;
+  animation: xmas-snow-far 11s linear infinite;
+}
+
+@keyframes xmas-snow-near {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 160px, 0);
+  }
+}
+
+@keyframes xmas-snow-far {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 110px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-xmas .hero::before,
+  .theme-xmas .hero::after {
+    animation: none;
+  }
+}
+
+/* 聖誕貓圖含聖誕樹與圍巾、比例較寬：貼齊右側，並上移讓貓掌與禮物露在摘要卡片上緣。 */
+.theme-xmas .hero-cat {
+  right: 0;
+  bottom: 80px;
+  width: 176px;
+}
+
+.theme-xmas .cta:not(.cta-disabled) {
+  background: #d5a262;
+}
+
+.theme-notice {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fbf3e6;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.theme-notice-label {
+  flex: 0 0 auto;
+  color: #8a6229;
+  font-weight: 600;
+}
+
+.theme-notice-text {
+  color: var(--neutral-700);
 }
 
 .hero {

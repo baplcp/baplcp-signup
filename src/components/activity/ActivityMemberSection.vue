@@ -204,6 +204,12 @@ function handleRemove(member, index) {
   box-shadow: 0 10px 20px rgba(224, 154, 58, 0.24);
 }
 
+/* 12/27 聖誕限定頁沿用通知卡片的金色 */
+.theme-xmas .activity-segment-tab.is-active {
+  background: #d5a262;
+  box-shadow: 0 10px 20px rgba(213, 162, 98, 0.26);
+}
+
 .gender-summary {
   margin: -4px 2px 8px;
   color: #8f95b2;
