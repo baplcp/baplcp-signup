@@ -1,5 +1,4 @@
 <script setup>
-import { defaultMemberAvatar } from '~/composables/useActivityMemberLists'
 import { computed, ref, watch } from 'vue'
 import { useSwipeRows } from '~/composables/useSwipeRows'
 import { normalizeSeasonPlan, seasonPlanLabel } from '~/utils/seasonPlan'
@@ -113,7 +112,7 @@ function handleRemove(member, index) {
             <div class="rank activity-member-rank" :class="{ 'is-waitlist': member.status === '候補' }">{{ index + 1 }}</div>
             <div class="activity-member-avatar-wrap">
               <div class="avatar activity-member-avatar">
-                <img :src="hasAvatarImage(member, index) ? member.image : defaultMemberAvatar" alt="" @error="onAvatarError(member, index)" />
+                <img :src="hasAvatarImage(member, index) ? member.image : member.fallbackImage" alt="" @error="onAvatarError(member, index)" />
               </div>
               <span v-if="member.gender" class="gender-badge" :class="`gender-badge--${member.gender}`" :aria-label="member.gender === 'male' ? '男' : member.gender === 'female' ? '女' : '其他'">
                 <svg v-if="member.gender === 'male'" viewBox="0 0 12 12" fill="none" aria-hidden="true">

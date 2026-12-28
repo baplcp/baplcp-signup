@@ -2,8 +2,26 @@ import { computed } from 'vue'
 import { pickupGuestPriorityCutoff, priorityPromotedParticipants, sortPickupParticipants } from '~/utils/pickupPriority'
 import { normalizeSeasonPlan, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff } from '~/utils/seasonPlan'
 
-// 群外（臨打）朋友與沒有 LINE 頭像的成員，統一使用貓咪頭像。
-export const defaultMemberAvatar = import.meta.env.BASE_URL + 'images/guest-avatar.webp'
+// 群外（臨打）朋友與沒有 LINE 頭像的成員，從動物頭像中挑一張。
+// 以固定的 key 計算，同一個人在每個人的畫面、每次重新整理都是同一隻。
+const fallbackAvatars = ['cat', 'koala', 'penguin', 'capybara', 'rabbit', 'shiba'].map(name => `${import.meta.env.BASE_URL}images/guest-avatars/${name}.webp`)
+
+function fallbackAvatar(key) {
+  let hash = 0
+  for (const char of String(key ?? '')) hash = (hash * 31 + char.codePointAt(0)) >>> 0
+  return fallbackAvatars[hash % fallbackAvatars.length]
+}
+
+function memberAvatar(reg) {
+  // roster 的 user_id 對本人與其他人不同，改用名字才能讓大家看到同一隻。
+  const fallbackImage = fallbackAvatar(reg.display_name)
+  return { image: reg.picture_url || fallbackImage, fallbackImage }
+}
+
+function guestAvatar(reg, guest) {
+  const fallbackImage = fallbackAvatar(guest.id ?? `${reg.id}-${guest.name}`)
+  return { image: fallbackImage, fallbackImage }
+}
 
 function formatRegistrationTime(isoString) {
   if (!isoString) return ''
@@ -20,7 +38,7 @@ function registrationSelfEntry(reg, memberType, timestamp, memberGenders, option
   return {
     name: reg.display_name,
     badge: reg.display_name.charAt(0),
-    image: reg.picture_url || defaultMemberAvatar,
+    ...memberAvatar(reg),
     time: formatRegistrationTime(timestamp),
     _ts: timestamp,
     gender: memberGenders[reg.user_id] || null,
@@ -38,7 +56,7 @@ function guestEntry(reg, guest) {
   return {
     name: guest.name || '群外',
     badge: (guest.name || '群').charAt(0),
-    image: defaultMemberAvatar,
+    ...guestAvatar(reg, guest),
     time: formatRegistrationTime(ts),
     addedBy: reg.display_name,
     _ts: ts,
@@ -56,7 +74,7 @@ function cancelledSelfEntry(reg) {
   return {
     name: reg.display_name,
     badge: reg.display_name.charAt(0),
-    image: reg.picture_url || defaultMemberAvatar,
+    ...memberAvatar(reg),
     time: formatRegistrationTime(reg.cancelled_at),
     _ts: reg.cancelled_at,
   }
@@ -66,7 +84,7 @@ function cancelledGuestEntry(reg, guest) {
   return {
     name: guest.name || '群外',
     badge: (guest.name || '群').charAt(0),
-    image: defaultMemberAvatar,
+    ...guestAvatar(reg, guest),
     time: formatRegistrationTime(guest.cancelled_at),
     addedBy: reg.display_name,
     _ts: guest.cancelled_at,
@@ -161,7 +179,7 @@ export function useActivityMemberLists({ activityData, activityType, resolvedDat
         .map(reg => ({
           name: reg.display_name,
           badge: reg.display_name.charAt(0),
-          image: reg.picture_url || defaultMemberAvatar,
+          ...memberAvatar(reg),
           // 舊資料可能沒有請假送出時間，此時只顯示名字
           time: formatRegistrationTime(reg.leave_times?.[date]),
           _ts: reg.leave_times?.[date],
