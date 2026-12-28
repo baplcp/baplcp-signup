@@ -1,5 +1,4 @@
 <script setup>
-import { defaultMemberAvatar } from '~/composables/useActivityMemberLists'
 import { ref } from 'vue'
 
 const props = defineProps({
@@ -41,7 +40,7 @@ function onAvatarError(member, index) {
     <div class="cancelled-list">
       <div v-for="(member, index) in members" :key="`${label}-${member.name}-${index}`" class="cancelled-row">
         <div class="cancelled-avatar">
-          <img :src="hasAvatarImage(member, index) ? member.image : defaultMemberAvatar" alt="" @error="onAvatarError(member, index)" />
+          <img :src="hasAvatarImage(member, index) ? member.image : member.fallbackImage" alt="" @error="onAvatarError(member, index)" />
         </div>
         <div class="cancelled-info">
           <span class="cancelled-name">{{ member.name }}</span>
