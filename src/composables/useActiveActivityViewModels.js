@@ -150,8 +150,10 @@ export function useActiveActivityViewModels({
   })
   const myWaitlistedCount = computed(() => {
     const myRegIds = new Set([myRegistration.value?.id, mySeasonRegistration.value?.id].filter(Boolean))
-    if (!myRegIds.size) return 0
-    return memberList.value.filter(member => myRegIds.has(member._regId) && member.status === '候補').length
+    // 只報群外、自己沒報名時，這筆報名沒有 id，所以群外朋友改用自己的 id 比對。
+    const myGuestIds = new Set((myRegistration.value?.guests || []).map(guest => guest.id).filter(Boolean))
+    if (!myRegIds.size && !myGuestIds.size) return 0
+    return memberList.value.filter(member => member.status === '候補' && (member._memberType === 'guest' ? myGuestIds.has(member._guestId) : myRegIds.has(member._regId))).length
   })
 
   const summaryStatusText = computed(() => {

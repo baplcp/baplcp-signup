@@ -362,7 +362,7 @@ const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageThe
   position: absolute;
   right: 18px;
   bottom: 52px;
-  width: 158px;
+  width: 156px;
   height: auto;
   z-index: 1;
   pointer-events: none;
@@ -419,7 +419,7 @@ const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageThe
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 57px;
+  min-height: 53px;
   border-radius: 12px;
   background: #1bc4bf;
   color: #fff;

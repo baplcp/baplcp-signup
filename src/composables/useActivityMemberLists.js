@@ -2,6 +2,9 @@ import { computed } from 'vue'
 import { pickupGuestPriorityCutoff, priorityPromotedParticipants, sortPickupParticipants } from '~/utils/pickupPriority'
 import { normalizeSeasonPlan, seasonPlanCoversDateAtCutoff, seasonQuarterCutoff } from '~/utils/seasonPlan'
 
+// 群外（臨打）朋友與沒有 LINE 頭像的成員，統一使用貓咪頭像。
+export const defaultMemberAvatar = import.meta.env.BASE_URL + 'images/guest-avatar.webp'
+
 function formatRegistrationTime(isoString) {
   if (!isoString) return ''
   const d = new Date(isoString)
@@ -17,7 +20,7 @@ function registrationSelfEntry(reg, memberType, timestamp, memberGenders, option
   return {
     name: reg.display_name,
     badge: reg.display_name.charAt(0),
-    image: reg.picture_url || null,
+    image: reg.picture_url || defaultMemberAvatar,
     time: formatRegistrationTime(timestamp),
     _ts: timestamp,
     gender: memberGenders[reg.user_id] || null,
@@ -35,6 +38,7 @@ function guestEntry(reg, guest) {
   return {
     name: guest.name || '群外',
     badge: (guest.name || '群').charAt(0),
+    image: defaultMemberAvatar,
     time: formatRegistrationTime(ts),
     addedBy: reg.display_name,
     _ts: ts,
@@ -52,7 +56,7 @@ function cancelledSelfEntry(reg) {
   return {
     name: reg.display_name,
     badge: reg.display_name.charAt(0),
-    image: reg.picture_url || null,
+    image: reg.picture_url || defaultMemberAvatar,
     time: formatRegistrationTime(reg.cancelled_at),
     _ts: reg.cancelled_at,
   }
@@ -62,6 +66,7 @@ function cancelledGuestEntry(reg, guest) {
   return {
     name: guest.name || '群外',
     badge: (guest.name || '群').charAt(0),
+    image: defaultMemberAvatar,
     time: formatRegistrationTime(guest.cancelled_at),
     addedBy: reg.display_name,
     _ts: guest.cancelled_at,
@@ -156,7 +161,7 @@ export function useActivityMemberLists({ activityData, activityType, resolvedDat
         .map(reg => ({
           name: reg.display_name,
           badge: reg.display_name.charAt(0),
-          image: reg.picture_url || null,
+          image: reg.picture_url || defaultMemberAvatar,
           // 舊資料可能沒有請假送出時間，此時只顯示名字
           time: formatRegistrationTime(reg.leave_times?.[date]),
           _ts: reg.leave_times?.[date],
