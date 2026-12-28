@@ -1,5 +1,6 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { defaultMemberAvatar } from '~/composables/useActivityMemberLists'
+import { ref } from 'vue'
 
 const props = defineProps({
   label: {
@@ -18,15 +19,9 @@ const props = defineProps({
 
 const failedAvatarKeys = ref(new Set())
 
-watch(
-  () => props.members,
-  () => {
-    failedAvatarKeys.value.clear()
-  }
-)
-
-function avatarKey(member, index) {
-  return `${member.name}-${index}`
+// 以圖片網址記錄載入失敗，名單即時更新時不重試失效的頭像，避免閃爍。
+function avatarKey(member) {
+  return member.image
 }
 
 function hasAvatarImage(member, index) {
@@ -46,8 +41,7 @@ function onAvatarError(member, index) {
     <div class="cancelled-list">
       <div v-for="(member, index) in members" :key="`${label}-${member.name}-${index}`" class="cancelled-row">
         <div class="cancelled-avatar">
-          <img v-if="hasAvatarImage(member, index)" :src="member.image" alt="" @error="onAvatarError(member, index)" />
-          <template v-else>{{ member.badge }}</template>
+          <img :src="hasAvatarImage(member, index) ? member.image : defaultMemberAvatar" alt="" @error="onAvatarError(member, index)" />
         </div>
         <div class="cancelled-info">
           <span class="cancelled-name">{{ member.name }}</span>

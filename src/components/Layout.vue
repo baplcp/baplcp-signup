@@ -207,6 +207,10 @@ watch(isApprovalPending, async pending => {
           <section class="drawer-section" aria-labelledby="drawer-common-title">
             <h2 class="drawer-section-title" id="drawer-common-title">常用功能</h2>
             <nav class="drawer-list" aria-label="常用功能">
+              <RouterLink @click="closeMenu" class="drawer-link" :to="{ name: 'home' }">
+                <span class="drawer-icon"><img src="/images/icon-home.png" alt="" /></span>
+                <span>首頁</span>
+              </RouterLink>
               <RouterLink @click="closeMenu" class="drawer-link" :to="{ name: 'activities' }">
                 <span class="drawer-icon"><img src="/images/Registration list.png" alt="" /></span>
                 <span>球局列表</span>

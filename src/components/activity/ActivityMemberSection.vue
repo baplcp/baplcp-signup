@@ -1,4 +1,5 @@
 <script setup>
+import { defaultMemberAvatar } from '~/composables/useActivityMemberLists'
 import { computed, ref, watch } from 'vue'
 import { useSwipeRows } from '~/composables/useSwipeRows'
 import { normalizeSeasonPlan, seasonPlanLabel } from '~/utils/seasonPlan'
@@ -56,12 +57,12 @@ watch(
   () => props.members,
   () => {
     resetRows()
-    failedAvatarKeys.value.clear()
   }
 )
 
-function avatarKey(member, index) {
-  return `${member.name}-${index}`
+// 以圖片網址記錄載入失敗，名單即時更新時不重試失效的頭像，避免閃爍。
+function avatarKey(member) {
+  return member.image
 }
 
 function hasAvatarImage(member, index) {
@@ -111,9 +112,8 @@ function handleRemove(member, index) {
           >
             <div class="rank activity-member-rank" :class="{ 'is-waitlist': member.status === '候補' }">{{ index + 1 }}</div>
             <div class="activity-member-avatar-wrap">
-              <div class="avatar activity-member-avatar" :style="hasAvatarImage(member, index) ? undefined : { background: member.color }">
-                <img v-if="hasAvatarImage(member, index)" :src="member.image" alt="" @error="onAvatarError(member, index)" />
-                <template v-else>{{ member.badge }}</template>
+              <div class="avatar activity-member-avatar">
+                <img :src="hasAvatarImage(member, index) ? member.image : defaultMemberAvatar" alt="" @error="onAvatarError(member, index)" />
               </div>
               <span v-if="member.gender" class="gender-badge" :class="`gender-badge--${member.gender}`" :aria-label="member.gender === 'male' ? '男' : member.gender === 'female' ? '女' : '其他'">
                 <svg v-if="member.gender === 'male'" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -172,7 +172,7 @@ function handleRemove(member, index) {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 16px;
+  margin: -2px 0 16px;
 }
 
 .activity-segment-tab {

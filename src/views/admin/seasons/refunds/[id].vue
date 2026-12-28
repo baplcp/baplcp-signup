@@ -18,6 +18,7 @@ const registrations = ref([])
 const isLoading = ref(true)
 const loadError = ref(false)
 const selectedQuarterIndex = ref(0)
+const failedAvatarIds = ref(new Set())
 
 const QUARTER_DEFS = [
   { label: '1~3 月', months: [1, 2, 3] },
@@ -59,6 +60,7 @@ const membersWithLeave = computed(() => {
     members.push({
       userId: registration.user_id,
       displayName: registration.display_name || '—',
+      image: registration.picture_url || null,
       leaveCount: leaveDates.length,
       refundAmount: leaveDates.length * (fee ?? 0),
       formattedDates,
@@ -71,6 +73,14 @@ const totalRefund = computed(() => membersWithLeave.value.reduce((sum, m) => sum
 
 function avatarChar(name) {
   return name ? name.charAt(0) : '?'
+}
+
+function hasAvatarImage(member) {
+  return Boolean(member.image) && !failedAvatarIds.value.has(member.userId)
+}
+
+function onAvatarError(member) {
+  failedAvatarIds.value.add(member.userId)
 }
 
 async function loadRefundDetail() {
@@ -106,7 +116,10 @@ onMounted(loadRefundDetail)
 
       <div v-if="membersWithLeave.length > 0" class="member-list">
         <div v-for="m in membersWithLeave" :key="m.userId" class="member-row">
-          <div class="m-avatar">{{ avatarChar(m.displayName) }}</div>
+          <div class="m-avatar">
+            <img v-if="hasAvatarImage(m)" :src="m.image" alt="" @error="onAvatarError(m)" />
+            <template v-else>{{ avatarChar(m.displayName) }}</template>
+          </div>
           <div class="m-info">
             <div class="m-name">{{ m.displayName }}</div>
             <div class="m-dates">
@@ -196,6 +209,13 @@ onMounted(loadRefundDetail)
   font-size: 14px;
   font-weight: 500;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.m-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .m-info {
