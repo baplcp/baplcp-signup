@@ -387,7 +387,7 @@ const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageThe
 }
 
 .page-end-pad {
-  height: 100px;
+  height: calc(100px + env(safe-area-inset-bottom));
 }
 
 .footer-bar {
@@ -398,7 +398,7 @@ const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageThe
   width: 100%;
   max-width: 24.375rem;
   z-index: 15;
-  padding: 0 16px 16px;
+  padding: 0 16px max(16px, env(safe-area-inset-bottom));
   background: transparent;
 }
 

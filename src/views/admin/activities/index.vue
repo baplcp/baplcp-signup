@@ -274,7 +274,7 @@ async function confirmDelete() {
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  padding: 12px 16px 28px;
+  padding: 12px 16px max(28px, env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid rgba(16, 24, 64, 0.08);
   z-index: 100;
