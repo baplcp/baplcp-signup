@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import UiFeedback from '~/components/ui/UiFeedback.vue'
 import { approveMember, listMembersForApproval } from '~/services/memberApprovalService'
 import { useLiffStore } from '~/stores/liff'
@@ -22,6 +22,15 @@ const createdAtFormatter = new Intl.DateTimeFormat('zh-TW', {
 })
 const pendingMembers = computed(() => members.value.filter(member => !member.approved_at))
 const approvedMembers = computed(() => members.value.filter(member => member.approved_at))
+const membersLoaded = ref(false)
+
+// 讓選單紅點跟著這頁的最新待審核人數更新。
+watch(
+  () => pendingMembers.value.length,
+  count => {
+    if (membersLoaded.value) liffStore.pendingApprovalCount = count
+  }
+)
 
 function formatCreatedAt(value) {
   if (!value) return '建立時間未知'
@@ -40,6 +49,8 @@ async function loadMembers() {
   loadError.value = false
   try {
     members.value = await listMembersForApproval(liffStore)
+    membersLoaded.value = true
+    liffStore.pendingApprovalCount = pendingMembers.value.length
   } catch {
     loadError.value = true
   } finally {

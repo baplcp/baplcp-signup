@@ -118,11 +118,13 @@ serve(async req => {
     if (action === 'sync') {
       const countPromise =
         body?.includeParticipationCount === true
-          ? Promise.resolve(supabase.rpc('count_past_participations', {
+          ? Promise.resolve(
+              supabase.rpc('count_past_participations', {
                 p_user_id: profile.userId,
                 p_start_date: PARTICIPATION_COUNT_START_DATE,
                 p_end_date: getTaiwanDateAndHour().date,
-              }))
+              })
+            )
               .then(({ data, error }) => {
                 if (error) {
                   console.warn('participation count unavailable', error)
@@ -161,8 +163,16 @@ serve(async req => {
         isSeason = !!seasonRegistration
       }
 
+      // Organizers get the pending review count so the menu can flag waiting applications.
+      let pendingApprovalCount = 0
+      if (role === 'organizer') {
+        const { count, error: pendingError } = await supabase.from('members').select('id', { count: 'exact', head: true }).is('approved_at', null)
+        if (pendingError) console.warn('pending approval count unavailable', pendingError)
+        else pendingApprovalCount = count ?? 0
+      }
+
       const participationCount = await countPromise
-      return jsonResponse({ role, gender, approvedAt: data?.approved_at ?? null, isSeason, participationCount }, 200, origin)
+      return jsonResponse({ role, gender, approvedAt: data?.approved_at ?? null, isSeason, participationCount, pendingApprovalCount }, 200, origin)
     }
 
     if (action === 'update-gender') {

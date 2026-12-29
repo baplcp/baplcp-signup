@@ -22,6 +22,8 @@ under `supabase/migrations/`.
   `member-profile` pushes a review reminder to the LINE notify group
   (`LINE_CHANNEL_ACCESS_TOKEN_SUB`, `LINE_GROUP_ID_NOTIFY`, optional `LIFF_ID`
   for the review link); a failed push never fails the application.
+  The `sync` action also returns `pendingApprovalCount` (members with
+  `approved_at is null`) to organizers only; other roles always receive `0`.
 - `count_past_participations` is callable only by the service role. The browser
   requests its own count through `member-profile`, which derives the member ID
   from the verified LINE access token.

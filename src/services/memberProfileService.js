@@ -19,6 +19,7 @@ export async function syncMemberProfile({ userId, lineAccessToken, includePartic
     approvedAt: data?.approvedAt ?? null,
     isSeason: data?.isSeason ?? false,
     participationCount: data?.participationCount ?? null,
+    pendingApprovalCount: Number.isInteger(data?.pendingApprovalCount) && data.pendingApprovalCount > 0 ? data.pendingApprovalCount : 0,
   }
 }
 
