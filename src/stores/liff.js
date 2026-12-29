@@ -23,6 +23,7 @@ export const useLiffStore = defineStore('liff', () => {
   const gender = ref(null)
   const approvedAt = ref(null)
   const memberProfileError = ref(false)
+  const memberProfileAuthFailed = ref(false)
   const isSeason = ref(false)
   const participationCount = ref(null)
   const memberProfileInitialized = ref(false)
@@ -95,6 +96,7 @@ export const useLiffStore = defineStore('liff', () => {
       })
       if (!profile) {
         memberProfileError.value = true
+        memberProfileAuthFailed.value = true
         return
       }
       role.value = profile.role
@@ -105,12 +107,14 @@ export const useLiffStore = defineStore('liff', () => {
     } catch (e) {
       console.warn('syncMember exception', e)
       memberProfileError.value = true
+      memberProfileAuthFailed.value = e?.isAuthFailure === true
     }
   }
 
   function startMemberProfileSync(uid, name) {
     memberProfileInitialized.value = false
     memberProfileError.value = false
+    memberProfileAuthFailed.value = false
     participationCount.value = null
     memberProfilePromise = syncMember(uid, name).finally(() => {
       memberProfileInitialized.value = true
@@ -126,6 +130,24 @@ export const useLiffStore = defineStore('liff', () => {
   async function refreshMemberProfile() {
     if (!userId.value) return
     await startMemberProfileSync(userId.value, displayName.value)
+  }
+
+  // 「重新確認」用：LINE 憑證失效時，拿同一個憑證重試不會成功，改為重新登入取得新的憑證。
+  async function retryMemberProfile() {
+    if (!memberProfileAuthFailed.value || isLocalDevelopment()) return refreshMemberProfile()
+
+    sessionStorage.removeItem(EXTERNAL_OAUTH_SESSION_KEY)
+    try {
+      // LIFF Browser 內不能呼叫 liff.login()，重新載入讓 LINE 重新發放憑證。
+      if (!liff.isInClient()) {
+        if (liff.isLoggedIn()) liff.logout()
+        login()
+        return
+      }
+    } catch (e) {
+      console.warn('LINE re-login failed', e)
+    }
+    window.location.reload()
   }
 
   async function getLiffProfile() {
@@ -327,6 +349,7 @@ export const useLiffStore = defineStore('liff', () => {
     initialize,
     ensureMemberProfile,
     refreshMemberProfile,
+    retryMemberProfile,
     getLineAccessToken,
     login,
     updateGender,
