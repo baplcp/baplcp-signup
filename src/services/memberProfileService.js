@@ -8,7 +8,11 @@ export async function syncMemberProfile({ userId, lineAccessToken, includePartic
     body: { action: 'sync', includeParticipationCount },
     headers: { 'x-line-access-token': lineAccessToken },
   })
-  if (error) throw error
+  if (error) {
+    // 401 代表 LINE 憑證已失效，呼叫端需重新登入而不是用同一個憑證重試。
+    if (error.context?.status === 401) error.isAuthFailure = true
+    throw error
+  }
   return {
     role: data?.role ?? 'member',
     gender: data?.gender ?? null,

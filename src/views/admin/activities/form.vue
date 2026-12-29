@@ -352,7 +352,7 @@ async function submitActivity() {
   right: 0;
   bottom: 0;
   z-index: 8;
-  padding: 46px var(--page-inline-space) 20px;
+  padding: 46px var(--page-inline-space) max(20px, env(safe-area-inset-bottom));
   background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #fff 38%, #fff 100%);
   pointer-events: none;
 }

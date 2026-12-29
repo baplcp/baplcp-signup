@@ -297,7 +297,7 @@ watch(isApprovalPending, async pending => {
       <div class="auth-wall__card">
         <h1 class="auth-wall__title">無法確認會員資格</h1>
         <p class="auth-wall__body">請確認網路後再試一次。</p>
-        <button class="auth-wall__button" type="button" @click="liffStore.refreshMemberProfile()">重新確認</button>
+        <button class="auth-wall__button" type="button" @click="liffStore.retryMemberProfile()">重新確認</button>
       </div>
     </div>
 

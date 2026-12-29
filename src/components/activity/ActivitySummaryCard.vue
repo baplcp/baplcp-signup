@@ -192,7 +192,7 @@ onUnmounted(() => document.removeEventListener('click', handleDocumentClick))
   z-index: 3;
   margin: -88px 16px 0;
   min-height: 107px;
-  padding: 16px 16px 0;
+  padding: 15px 15px 0;
   background: var(--surface);
   border-radius: 12px;
   overflow: hidden;
@@ -202,7 +202,7 @@ onUnmounted(() => document.removeEventListener('click', handleDocumentClick))
   display: flex;
   align-items: center;
   gap: 17px;
-  padding-bottom: 16px;
+  padding-bottom: 15px;
 }
 
 .activity-summary-info {
@@ -262,8 +262,8 @@ onUnmounted(() => document.removeEventListener('click', handleDocumentClick))
 }
 
 .activity-summary-status {
-  margin: 0 -16px;
-  padding: 16px;
+  margin: 0 -15px;
+  padding: 15px;
   display: flex;
   align-items: center;
   justify-content: space-between;
