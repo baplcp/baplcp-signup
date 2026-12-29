@@ -2,8 +2,28 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getTaiwanDateAndHour } from '../_shared/taiwan-date.ts'
 import { corsHeaders, getAuthenticatedProfile, isOrganizer, jsonResponse, normalizeId, readJsonBody, requireOrganizer } from '../_shared/function-utils.ts'
+import { LOCAL_DEV_LOGIN } from '../_shared/local-dev-project.ts'
+import { pushScheduledMessage } from '../_shared/scheduled-notifications.ts'
 
 const PARTICIPATION_COUNT_START_DATE = '2026-07-03'
+
+async function notifyMemberApplication(displayName: string, gender: 'male' | 'female') {
+  try {
+    const token = Deno.env.get('LINE_CHANNEL_ACCESS_TOKEN_SUB')
+    const groupId = Deno.env.get('LINE_GROUP_ID_NOTIFY')
+    if (!token || !groupId) {
+      console.error('Member application notification missing LINE_CHANNEL_ACCESS_TOKEN_SUB or LINE_GROUP_ID_NOTIFY')
+      return
+    }
+    const liffId = Deno.env.get('LIFF_ID')
+    const link = liffId ? `\nhttps://liff.line.me/${liffId}#/admin/members` : ''
+    const text = `【會員審核提醒】\n${displayName} 已送出入會申請\n性別：${gender === 'male' ? '男' : '女'}\n請主揪至「會員審核」處理${link}`
+    await pushScheduledMessage(token, groupId, { type: 'text', text }, crypto.randomUUID())
+  } catch (error) {
+    // The application has already been saved; a LINE failure must not fail the request.
+    console.error('Member application notification failed', error)
+  }
+}
 
 serve(async req => {
   const origin = req.headers.get('origin') ?? ''
@@ -165,6 +185,9 @@ serve(async req => {
           if (error.code !== '23505') throw error
           const { error: updateError } = await supabase.from('members').update({ gender: value }).eq('user_id', profile.userId)
           if (updateError) throw updateError
+        } else if (lineAccessToken !== LOCAL_DEV_LOGIN) {
+          // A new member row is the moment the application is submitted for review.
+          await notifyMemberApplication(profile.displayName, value)
         }
       }
       return jsonResponse({ gender: value }, 200, origin)
