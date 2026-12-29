@@ -9,6 +9,8 @@ import { consumeOAuthCallback, hasLineOAuthCallback, LINE_OAUTH_REDIRECT_URI } f
 
 const EXTERNAL_OAUTH_SESSION_KEY = 'line-oauth-session'
 const EXTERNAL_OAUTH_SESSION_SKEW_MS = 60 * 1000
+const AUTO_RELOGIN_AT_KEY = 'line-auto-relogin-at'
+const AUTO_RELOGIN_COOLDOWN_MS = 2 * 60 * 1000
 const isLocalDevelopment = () => import.meta.env.DEV && ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
 export const useLiffStore = defineStore('liff', () => {
@@ -104,10 +106,21 @@ export const useLiffStore = defineStore('liff', () => {
       approvedAt.value = profile.approvedAt
       isSeason.value = profile.isSeason
       participationCount.value = profile.participationCount
+      localStorage.removeItem(AUTO_RELOGIN_AT_KEY)
     } catch (e) {
       console.warn('syncMember exception', e)
       memberProfileError.value = true
       memberProfileAuthFailed.value = e?.isAuthFailure === true
+      if (memberProfileAuthFailed.value && canAutoRelogin()) {
+        try {
+          localStorage.setItem(AUTO_RELOGIN_AT_KEY, String(Date.now()))
+          reloginOutsideLiffClient()
+          // 即將跳轉到 LINE 登入，維持載入中狀態，不要閃出錯誤畫面。
+          await new Promise(() => {})
+        } catch (reloginError) {
+          console.warn('LINE auto re-login failed', reloginError)
+        }
+      }
     }
   }
 
@@ -132,16 +145,33 @@ export const useLiffStore = defineStore('liff', () => {
     await startMemberProfileSync(userId.value, displayName.value)
   }
 
+  // LIFF 把憑證存在 localStorage；關閉 LIFF 視窗後 LINE 會撤銷憑證，但瀏覽器裡的舊憑證還在，
+  // 之後從 LINE 內建瀏覽器或外部瀏覽器開啟時會拿到已失效的憑證。登出清掉它再重新登入。
+  function reloginOutsideLiffClient() {
+    sessionStorage.removeItem(EXTERNAL_OAUTH_SESSION_KEY)
+    if (liff.isLoggedIn()) liff.logout()
+    login()
+  }
+
+  // 自動重新登入在冷卻時間內只做一次，避免憑證持續被拒絕時無限跳轉。
+  function canAutoRelogin() {
+    try {
+      if (isLocalDevelopment() || liff.isInClient()) return false
+      const lastAttemptAt = Number(localStorage.getItem(AUTO_RELOGIN_AT_KEY))
+      return !Number.isFinite(lastAttemptAt) || Date.now() - lastAttemptAt > AUTO_RELOGIN_COOLDOWN_MS
+    } catch (e) {
+      return false
+    }
+  }
+
   // 「重新確認」用：LINE 憑證失效時，拿同一個憑證重試不會成功，改為重新登入取得新的憑證。
   async function retryMemberProfile() {
     if (!memberProfileAuthFailed.value || isLocalDevelopment()) return refreshMemberProfile()
 
-    sessionStorage.removeItem(EXTERNAL_OAUTH_SESSION_KEY)
     try {
       // LIFF Browser 內不能呼叫 liff.login()，重新載入讓 LINE 重新發放憑證。
       if (!liff.isInClient()) {
-        if (liff.isLoggedIn()) liff.logout()
-        login()
+        reloginOutsideLiffClient()
         return
       }
     } catch (e) {
