@@ -56,6 +56,7 @@ Router 位於 `src/router/index.js`，採 `createWebHashHistory()`；Vite produc
 | 路徑 | 名稱 | 用途 |
 | --- | --- | --- |
 | `/` | `home` | 首頁 |
+| `/latest` | `latest-activity` | 主畫面圖示入口，轉址到最近一場球局（沒有場次則到活動列表） |
 | `/activities` | `activities` | 活動列表 |
 | `/activities/:id/:activityDateId?` | `activity` | 指定活動／場次的報名與名單頁 |
 | `/seasons` | `seasons` | 賽季列表 |

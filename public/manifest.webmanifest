@@ -3,7 +3,7 @@
   "short_name": "BAPLCP",
   "description": "本週臨打報名、季打請假與活動資訊。",
   "lang": "zh-Hant",
-  "start_url": "./",
+  "start_url": "./#/latest",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
