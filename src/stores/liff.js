@@ -355,20 +355,6 @@ export const useLiffStore = defineStore('liff', () => {
     else console.warn('updateGender error')
   }
 
-  // 從 LINE 跳到手機的預設瀏覽器。LIFF Browser 用 SDK 開啟；
-  // LINE 一般內建瀏覽器則靠網址上的 openExternalBrowser=1 讓 LINE 接手。
-  function openExternalBrowser(url) {
-    try {
-      if (liff.isInClient()) {
-        liff.openWindow({ url, external: true })
-        return
-      }
-    } catch (e) {
-      console.warn('LIFF openWindow failed', e)
-    }
-    window.location.href = url
-  }
-
   function login() {
     // 清空 singleton，確保跳轉回來後重新初始化（避免 same-page 跳轉時舊 promise 已完成）
     initializationPromise = null
@@ -399,7 +385,6 @@ export const useLiffStore = defineStore('liff', () => {
     retryMemberProfile,
     getLineAccessToken,
     login,
-    openExternalBrowser,
     updateGender,
   }
 })

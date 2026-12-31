@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useLiffStore } from '~/stores/liff'
 import UiDialog from '~/components/ui/UiDialog.vue'
 import PushNotificationDialog from '~/components/notifications/PushNotificationDialog.vue'
-import { consumePushSetupRequest } from '~/utils/pushSupport'
+import { shouldPromptPushOnFirstLaunch } from '~/utils/pushSupport'
 import { activePageTopColor, applyStatusBarColor, fadeToDefaultTopColor } from '~/composables/useStatusBarColor'
 
 const route = useRoute()
@@ -78,11 +78,11 @@ function openPushDialog() {
   isPushDialogOpen.value = true
 }
 
-// 剛從 LINE 跳到外部瀏覽器，或第一次從主畫面圖示開啟時，登入後直接帶出通知設定。
+// 第一次從主畫面圖示開啟時，登入後直接帶出通知設定。
 watch(
   () => Boolean(liffStore.userId && liffStore.memberProfileInitialized && !liffStore.memberProfileError && !isApprovalPending.value),
   ready => {
-    if (ready && consumePushSetupRequest()) isPushDialogOpen.value = true
+    if (ready && shouldPromptPushOnFirstLaunch()) isPushDialogOpen.value = true
   },
   { immediate: true }
 )
