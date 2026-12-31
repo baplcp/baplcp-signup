@@ -83,9 +83,9 @@ export function promotionMessages(promoted: PromotedParticipant[], activityDate:
   const day = weekdayLabel(activityDate)
   return [...byUser].map(([userId, { self, guests }]) => {
     const friends = guests.map(name => `「${name}」`).join('、')
-    if (!guests.length) return { userId, title: `你${day}補上囉！`, body: '你已從候補補上，記得來打球唷 🏐' }
-    if (self) return { userId, title: `你和朋友${friends}${day}補上囉！`, body: '你和你報名的群外朋友都已補上，記得通知他一起來打球唷 🏐' }
-    return { userId, title: `你的朋友${friends}${day}補上囉！`, body: '你報名的群外朋友已補上，記得通知他來打球唷 🏐' }
+    if (!guests.length) return { userId, title: `你${day}補上囉！`, body: '記得來打球唷！🏐' }
+    if (self) return { userId, title: `你和朋友${friends}${day}補上囉！`, body: '記得通知他一起來打球唷！🏐' }
+    return { userId, title: `你的朋友${friends}${day}補上囉！`, body: '記得通知他來打球唷！🏐' }
   })
 }
 
@@ -93,6 +93,6 @@ export function promotionMessages(promoted: PromotedParticipant[], activityDate:
 export function organizerLeaveMessages(organizerUserIds: string[], leaverName: string, promoted: PromotedParticipant[], vacancy: number, activityDate: string): PromotionMessage[] {
   const replacement = promoted.length ? `${promoted.map(participant => participant.name).join('、')} 補上` : '無人補上'
   const title = `${weekdayLabel(activityDate)}臨打名單異動`
-  const body = `${leaverName} 請假 / ${replacement} / 目前缺 ${vacancy} 人`
+  const body = `${leaverName} 請假｜${replacement}｜目前缺 ${vacancy}`
   return [...new Set(organizerUserIds)].map(userId => ({ userId, title, body }))
 }

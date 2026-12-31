@@ -227,9 +227,9 @@ test('builds one promotion message per recipient with the weekday of the session
     '2027-01-03'
   )
   assert.deepEqual(messages, [
-    { userId: LINE_ID('b'), title: '你週日補上囉！', body: '你已從候補補上，記得來打球唷 🏐' },
-    { userId: LINE_ID('c'), title: '你和朋友「阿美」週日補上囉！', body: '你和你報名的群外朋友都已補上，記得通知他一起來打球唷 🏐' },
-    { userId: LINE_ID('a'), title: '你的朋友「尼豪」、「小胖」週日補上囉！', body: '你報名的群外朋友已補上，記得通知他來打球唷 🏐' },
+    { userId: LINE_ID('b'), title: '你週日補上囉！', body: '記得來打球唷！🏐' },
+    { userId: LINE_ID('c'), title: '你和朋友「阿美」週日補上囉！', body: '記得通知他一起來打球唷！🏐' },
+    { userId: LINE_ID('a'), title: '你的朋友「尼豪」、「小胖」週日補上囉！', body: '記得通知他來打球唷！🏐' },
   ])
   assert.equal(promotionMessages([{ userId: LINE_ID('b'), name: 'p1', isGuest: false }], '2026-11-06')[0].title, '你週五補上囉！')
 })
@@ -240,10 +240,10 @@ test('organizers get one roster change summary per leave', () => {
     { userId: LINE_ID('c'), name: '阿美', isGuest: true },
   ]
   assert.deepEqual(organizerLeaveMessages([LINE_ID('x'), LINE_ID('y'), LINE_ID('x')], '小明', promoted, 0, '2027-01-03'), [
-    { userId: LINE_ID('x'), title: '週日臨打名單異動', body: '小明 請假 / p2、阿美 補上 / 目前缺 0 人' },
-    { userId: LINE_ID('y'), title: '週日臨打名單異動', body: '小明 請假 / p2、阿美 補上 / 目前缺 0 人' },
+    { userId: LINE_ID('x'), title: '週日臨打名單異動', body: '小明 請假｜p2、阿美 補上｜目前缺 0' },
+    { userId: LINE_ID('y'), title: '週日臨打名單異動', body: '小明 請假｜p2、阿美 補上｜目前缺 0' },
   ])
-  assert.deepEqual(organizerLeaveMessages([LINE_ID('x')], '小明', [], 2, '2026-11-06'), [{ userId: LINE_ID('x'), title: '週五臨打名單異動', body: '小明 請假 / 無人補上 / 目前缺 2 人' }])
+  assert.deepEqual(organizerLeaveMessages([LINE_ID('x')], '小明', [], 2, '2026-11-06'), [{ userId: LINE_ID('x'), title: '週五臨打名單異動', body: '小明 請假｜無人補上｜目前缺 2' }])
   assert.deepEqual(organizerLeaveMessages([], '小明', promoted, 0, '2027-01-03'), [])
 })
 
