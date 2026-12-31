@@ -1,6 +1,6 @@
 {
   "name": "BAPLCP 排球報名系統",
-  "short_name": "BAPLCP",
+  "short_name": "BAPLCP 報名系統",
   "description": "本週臨打報名、季打請假與活動資訊。",
   "lang": "zh-Hant",
   "start_url": "./#/latest",
