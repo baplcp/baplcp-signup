@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { fetchPushPublicKey, removePushSubscription, savePushSubscription } from '~/services/pushService'
 import { useLiffStore } from '~/stores/liff'
-import { readPushEnvironment, vapidKeyToBytes } from '~/utils/pushSupport'
+import { buildExternalBrowserUrl, readPushEnvironment, vapidKeyToBytes } from '~/utils/pushSupport'
 
 const SERVICE_WORKER_URL = import.meta.env.BASE_URL + 'sw.js'
 
@@ -112,5 +112,10 @@ export function usePushNotifications() {
     }
   }
 
-  return { status, busy, error, refresh, enable, disable }
+  // LINE 內建瀏覽器不能訂閱，直接把目前頁面丟到手機的預設瀏覽器。
+  function openInExternalBrowser() {
+    liffStore.openExternalBrowser(buildExternalBrowserUrl(window.location.href))
+  }
+
+  return { status, busy, error, refresh, enable, disable, openInExternalBrowser }
 }
