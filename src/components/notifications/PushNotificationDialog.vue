@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import UiDialog from '~/components/ui/UiDialog.vue'
 import { usePushNotifications } from '~/composables/usePushNotifications'
 
@@ -27,12 +27,22 @@ const COPY = {
 }
 
 const copy = computed(() => COPY[status.value] ?? COPY.unsupported)
-const hasPrimaryAction = computed(() => status.value === 'off' || status.value === 'on')
+// 剛開啟成功的那一次只給「我知道了」，避免順手按到關閉通知；之後再打開才提供關閉通知。
+const justEnabled = ref(false)
+const canDisable = computed(() => status.value === 'on' && !justEnabled.value)
+const hasPrimaryAction = computed(() => status.value === 'off' || canDisable.value)
+
+async function handleEnable() {
+  await enable()
+  if (status.value === 'on') justEnabled.value = true
+}
 
 watch(
   () => props.open,
   open => {
-    if (open) refresh()
+    if (!open) return
+    justEnabled.value = false
+    refresh()
   }
 )
 </script>
@@ -47,9 +57,9 @@ watch(
     <h2 class="shared-dialog-title">{{ status === 'on' ? '通知已開啟' : '推播通知' }}</h2>
     <p class="shared-dialog-copy push-dialog-copy" aria-live="polite">{{ copy }}</p>
     <p v-if="error" class="push-dialog-error" role="alert">{{ error }}</p>
-    <button v-if="status === 'off'" type="button" class="shared-dialog-button" :disabled="busy" @click="enable">{{ busy ? '開啟中…' : '開啟通知' }}</button>
-    <button v-if="status === 'on'" type="button" class="push-dialog-secondary" :disabled="busy" @click="disable">{{ busy ? '關閉中…' : '關閉這台裝置的通知' }}</button>
-    <button type="button" class="push-dialog-close" :class="{ 'shared-dialog-button': !hasPrimaryAction }" @click="emit('close')">關閉</button>
+    <button v-if="status === 'off'" type="button" class="shared-dialog-button" :disabled="busy" @click="handleEnable">{{ busy ? '開啟中…' : '開啟通知' }}</button>
+    <button v-if="canDisable" type="button" class="push-dialog-secondary" :disabled="busy" @click="disable">{{ busy ? '關閉中…' : '關閉這台裝置的通知' }}</button>
+    <button type="button" class="push-dialog-close" :class="{ 'shared-dialog-button': !hasPrimaryAction }" @click="emit('close')">{{ justEnabled ? '我知道了' : '關閉' }}</button>
   </UiDialog>
 </template>
 
