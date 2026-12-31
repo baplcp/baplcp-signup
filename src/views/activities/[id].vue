@@ -10,13 +10,12 @@ import ActivitySeasonPlanSheet from '~/components/activity/ActivitySeasonPlanShe
 import ActivitySignupSheet from '~/components/activity/ActivitySignupSheet.vue'
 import ActivitySummaryCard from '~/components/activity/ActivitySummaryCard.vue'
 import { useActiveActivityPage } from '~/composables/useActiveActivityPage'
-import { usePageTopColor } from '~/composables/useStatusBarColor'
 
 const { navigation, activity, summary, members, signup, dialogs, admin, elementRefs, actions } = useActiveActivityPage()
 const { router } = navigation
 const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageTheme?.heroCatImage || 'images/cat-hide.png'))
 
-// 各種頁面狀態的頂端顏色：同時是 hero 漸層的起點與手機狀態列的底色。
+// 各種頁面狀態的頂端顏色：hero 漸層的起點。
 const HERO_TOP_COLORS = {
   upcoming: '#1bc4bf',
   ended: '#7b82a8',
@@ -25,11 +24,6 @@ const HERO_TOP_COLORS = {
 }
 const THEME_TOP_COLORS = { 'theme-xmas': '#c4904d' }
 const heroTopColor = computed(() => THEME_TOP_COLORS[activity.pageTheme?.className] || HERO_TOP_COLORS[activity.activityType] || '#5768ff')
-usePageTopColor(() => {
-  if (activity.activityNotFound || activity.activityLoadState === 'error') return '#e8e9f5'
-  if (activity.isStale) return '#fff7df'
-  return heroTopColor.value
-})
 </script>
 
 <template>
