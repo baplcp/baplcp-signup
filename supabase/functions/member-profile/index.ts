@@ -4,6 +4,7 @@ import { getTaiwanDateAndHour } from '../_shared/taiwan-date.ts'
 import { corsHeaders, getAuthenticatedProfile, isOrganizer, jsonResponse, normalizeId, readJsonBody, requireOrganizer } from '../_shared/function-utils.ts'
 import { LOCAL_DEV_LOGIN } from '../_shared/local-dev-project.ts'
 import { pushScheduledMessage } from '../_shared/scheduled-notifications.ts'
+import { parsePushSubscription } from '../_shared/web-push.ts'
 
 const PARTICIPATION_COUNT_START_DATE = '2026-07-03'
 
@@ -173,6 +174,45 @@ serve(async req => {
 
       const participationCount = await countPromise
       return jsonResponse({ role, gender, approvedAt: data?.approved_at ?? null, isSeason, participationCount, pendingApprovalCount }, 200, origin)
+    }
+
+    if (action === 'push-config') {
+      // 公鑰本來就要交給瀏覽器訂閱用；沒設定時前端會顯示尚未開放。
+      return jsonResponse({ publicKey: Deno.env.get('VAPID_PUBLIC_KEY') ?? null }, 200, origin)
+    }
+
+    if (action === 'push-subscribe' || action === 'push-unsubscribe') {
+      const { data: member, error: memberError } = await supabase.from('members').select('id').eq('user_id', profile.userId).maybeSingle()
+      if (memberError) throw memberError
+      if (!member) return jsonResponse({ error: 'member_not_found' }, 404, origin)
+
+      if (action === 'push-unsubscribe') {
+        const endpoint = body?.endpoint
+        if (typeof endpoint !== 'string' || endpoint.length > 2048) return jsonResponse({ error: 'invalid_push_subscription' }, 400, origin)
+        const { error } = await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint).eq('member_id', member.id)
+        if (error) throw error
+        return jsonResponse({ ok: true }, 200, origin)
+      }
+
+      const subscription = parsePushSubscription(body?.subscription)
+      if (!subscription) return jsonResponse({ error: 'invalid_push_subscription' }, 400, origin)
+      // 同一個瀏覽器換人登入時，端點改綁到目前這位會員。
+      const { error } = await supabase.from('push_subscriptions').upsert({ member_id: member.id, ...subscription }, { onConflict: 'endpoint' })
+      if (error) throw error
+      // 每位會員最多保留最近 10 個裝置。
+      const { data: extra, error: extraError } = await supabase.from('push_subscriptions').select('id').eq('member_id', member.id).order('created_at', { ascending: false }).range(10, 109)
+      if (extraError) throw extraError
+      if (extra?.length) {
+        const { error: trimError } = await supabase
+          .from('push_subscriptions')
+          .delete()
+          .in(
+            'id',
+            extra.map(row => row.id)
+          )
+        if (trimError) throw trimError
+      }
+      return jsonResponse({ ok: true }, 200, origin)
     }
 
     if (action === 'update-gender') {

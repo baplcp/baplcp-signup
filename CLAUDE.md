@@ -95,8 +95,8 @@ Router 位於 `src/router/index.js`，採 `createWebHashHistory()`；Vite produc
 ### Edge Functions
 
 - `activity-admin`：驗證主揪身份後建立、更新、刪除活動；資料庫 RPC 負責原子寫入與正式環境的授權。
-- `registration-action`：處理一般報名、季報請假／回歸／取消，以及主揪的付款、移除成員與冷氣操作。一般報名透過 `save_registration_action_v1` 在單一交易中完成。
-- `member-profile`：驗證 LINE token、同步會員 profile／角色，並更新性別。
+- `registration-action`：處理一般報名、季報請假／回歸／取消，以及主揪的付款、移除成員與冷氣操作。請假造成候補遞補時，會以 Web Push 通知被遞補的會員（需設定 `VAPID_PUBLIC_KEY`／`VAPID_PRIVATE_KEY` Function secrets）。一般報名透過 `save_registration_action_v1` 在單一交易中完成。
+- `member-profile`：驗證 LINE token、同步會員 profile／角色，並更新性別；也負責 Web Push 訂閱的新增與移除。
 - `line-token`：交換外部瀏覽器 OAuth code。
 - `notify-registration-open`、`notify-activity-reminder`：依資料庫候選 RPC 發送 LINE 通知。
 

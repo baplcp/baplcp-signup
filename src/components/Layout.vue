@@ -3,6 +3,7 @@ import { ref, computed, nextTick, watch, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiffStore } from '~/stores/liff'
 import UiDialog from '~/components/ui/UiDialog.vue'
+import PushNotificationDialog from '~/components/notifications/PushNotificationDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -58,6 +59,12 @@ function toggleMenu() {
 
 function closeMenu() {
   isMenuOpen.value = false
+}
+
+const isPushDialogOpen = ref(false)
+function openPushDialog() {
+  closeMenu()
+  isPushDialogOpen.value = true
 }
 
 function requestLineLogin() {
@@ -228,6 +235,16 @@ watch(isApprovalPending, async pending => {
                 <span class="drawer-icon"><img src="/images/ball.png" alt="" /></span>
                 <span>季打報名</span>
               </RouterLink>
+              <button v-if="liffStore.userId" class="drawer-link drawer-link--button" type="button" @click="openPushDialog">
+                <span class="drawer-icon is-refund">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="20" height="20">
+                    <path d="M6 16V11C6 7.686 8.686 5 12 5C15.314 5 18 7.686 18 11V16L19.5 18H4.5L6 16Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                    <path d="M10 20.5C10.4 21.1 11.15 21.5 12 21.5C12.85 21.5 13.6 21.1 14 20.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    <path d="M12 3V5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span>遞補通知</span>
+              </button>
               <a class="drawer-link" href="https://www.youtube.com/@okayder" target="_blank" rel="noreferrer">
                 <span class="drawer-icon"><img src="/images/icon-video.png" alt="" /></span>
                 <span>打球影片</span>
@@ -268,6 +285,7 @@ watch(isApprovalPending, async pending => {
           <RouterLink v-if="isOrganizer" @click="closeMenu" class="drawer-create-button" :to="{ name: 'admin-activity-create' }">建立新球局</RouterLink>
         </div>
       </UiDialog>
+      <PushNotificationDialog :open="isPushDialogOpen" @close="isPushDialogOpen = false" />
     </header>
 
     <div v-if="isAwaitingAuth" class="auth-wall" aria-live="polite">
@@ -734,6 +752,15 @@ watch(isApprovalPending, async pending => {
   text-decoration: none;
   font-size: 16px;
   line-height: 1.4;
+}
+
+.drawer-link--button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
 }
 
 .drawer-icon {

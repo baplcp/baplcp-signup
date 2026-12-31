@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { confirmedPickupNames, sessionVacancy } from '../_shared/activity-vacancy.ts'
-import { fetchLeaveSessionPage, hasActivePickupSelf, isLeaveNotificationOpen, isNextUpcomingActivityDate, sendLeaveNotification } from './leaveNotification.ts'
+import { confirmedPickupNames, promotedParticipants, sessionVacancy } from '../_shared/activity-vacancy.ts'
+import { fetchLeaveSessionPage, hasActivePickupSelf, isLeaveNotificationOpen, isNextUpcomingActivityDate, promotionMessages, sendLeaveNotification } from './leaveNotification.ts'
+import { sendPromotionPushes } from './promotionPush.ts'
 
 test('leave reminders start two hours after pickup registration opens in Taiwan time', () => {
   const activity = { pickup_open_days_before: 7, pickup_open_time: '20:00:00' }
@@ -152,5 +153,125 @@ test('shows no new replacement when a leave creates a vacancy despite earlier re
     assert.equal(message, '【季打請假提醒】\n請假者 已請假\n球局：週五排球\n日期：2026-10-30\n已補位：無\n目前缺 5 人')
   } finally {
     globalThis.fetch = originalFetch
+  }
+})
+
+const LINE_ID = letter => `U${letter.repeat(32)}`
+
+function waitlistPage(overrides = {}) {
+  const pickup = (id, userId, createdAt, extra = {}) => ({ id, user_id: userId, display_name: id, is_self_registration: true, cancelled_at: null, created_at: createdAt, guests: [], ...extra })
+  return {
+    activity: { single_capacity: 2, selected_activity_date: '2026-11-08', dates: ['2026-11-08'] },
+    season_registrations: [
+      {
+        id: 's1',
+        user_id: LINE_ID('a'),
+        display_name: '季打',
+        season_plan: 'half-year',
+        is_self_registration: true,
+        cancelled_at: null,
+        leave_dates: overrides.seasonOnLeave ? ['2026-11-08'] : [],
+        created_at: '2026-08-01T00:00:00Z',
+      },
+    ],
+    pickup_registrations: [
+      pickup('p1', LINE_ID('b'), '2026-11-07T01:00:00Z', overrides.p1),
+      pickup('p2', LINE_ID('c'), '2026-11-07T02:00:00Z', { guests: [{ id: 'g1', name: '阿美', created_at: '2026-11-07T03:00:00Z', cancelled_at: null }] }),
+      ...(overrides.extra || []),
+    ],
+  }
+}
+
+test('finds only the waitlisted people who became confirmed after a leave', () => {
+  const before = waitlistPage()
+  assert.deepEqual(promotedParticipants(before, waitlistPage({ seasonOnLeave: true })), [{ userId: LINE_ID('c'), name: 'p2', isGuest: false }])
+  // 兩個名額同時空出來時，候補的本人和他帶的朋友都遞補。
+  assert.deepEqual(promotedParticipants(before, waitlistPage({ seasonOnLeave: true, p1: { cancelled_at: '2026-11-07T05:00:00Z' } })), [
+    { userId: LINE_ID('c'), name: 'p2', isGuest: false },
+    { userId: LINE_ID('c'), name: '阿美', isGuest: true },
+  ])
+})
+
+test('a leave from the waitlist or a later signup is not a promotion', () => {
+  const before = waitlistPage()
+  const waitlistLeave = waitlistPage()
+  waitlistLeave.pickup_registrations[1].cancelled_at = '2026-11-07T05:00:00Z'
+  assert.deepEqual(promotedParticipants(before, waitlistLeave), [])
+
+  const smallBefore = waitlistPage()
+  smallBefore.pickup_registrations.pop()
+  const newcomer = { id: 'p9', user_id: LINE_ID('d'), display_name: 'p9', is_self_registration: true, cancelled_at: null, created_at: '2026-11-07T06:00:00Z', guests: [] }
+  const after = waitlistPage({ seasonOnLeave: true, extra: [newcomer] })
+  after.pickup_registrations.splice(1, 1)
+  assert.deepEqual(promotedParticipants(smallBefore, after), [])
+})
+
+test('builds one promotion message per recipient and skips the leaver', () => {
+  const messages = promotionMessages(
+    [
+      { userId: LINE_ID('c'), name: 'p2', isGuest: false },
+      { userId: LINE_ID('c'), name: '阿美', isGuest: true },
+      { userId: LINE_ID('a'), name: '請假者的朋友', isGuest: true },
+    ],
+    LINE_ID('a'),
+    '週五排球',
+    '2026-11-08'
+  )
+  assert.deepEqual(messages, [{ userId: LINE_ID('c'), title: '遞補成功通知', body: '你已從候補遞補為正取\n你帶的朋友 阿美 已從候補遞補為正取\n週五排球　2026-11-08' }])
+})
+
+function pushStore() {
+  const deleted = []
+  const rows = {
+    members: [
+      { id: 'm-c', user_id: LINE_ID('c') },
+      { id: 'm-d', user_id: LINE_ID('d') },
+    ],
+    push_subscriptions: [
+      { id: 's1', member_id: 'm-c', endpoint: 'https://fcm.googleapis.com/1', p256dh: 'k', auth: 'a' },
+      { id: 's2', member_id: 'm-c', endpoint: 'https://fcm.googleapis.com/2', p256dh: 'k', auth: 'a' },
+      { id: 's3', member_id: 'm-d', endpoint: 'https://fcm.googleapis.com/3', p256dh: 'k', auth: 'a' },
+    ],
+  }
+  const supabase = {
+    from(table) {
+      return {
+        select() {
+          return this
+        },
+        in(field, values) {
+          return Promise.resolve({ data: rows[table].filter(row => values.includes(row[field])), error: null })
+        },
+        delete() {
+          return { eq: (_field, id) => (deleted.push(id), Promise.resolve({ error: null })) }
+        },
+      }
+    },
+  }
+  return { supabase, deleted }
+}
+
+test('pushes to every device of the promoted member and drops expired subscriptions', async () => {
+  const { supabase, deleted } = pushStore()
+  const originalError = console.error
+  console.error = () => {}
+  const calls = []
+  const send = async (subscription, payload, vapid) => {
+    calls.push({ id: subscription.id, payload, vapid })
+    if (subscription.id === 's2') return { ok: false, gone: true, status: 410 }
+    return { ok: true, gone: false, status: 201 }
+  }
+
+  try {
+    const sent = await sendPromotionPushes(supabase, 'vapid', [{ userId: LINE_ID('c'), title: '遞補成功通知', body: '內容' }], '#/activities/7/42', send)
+    assert.equal(sent, 1)
+    assert.deepEqual(calls, [
+      { id: 's1', payload: { title: '遞補成功通知', body: '內容', url: '#/activities/7/42' }, vapid: 'vapid' },
+      { id: 's2', payload: { title: '遞補成功通知', body: '內容', url: '#/activities/7/42' }, vapid: 'vapid' },
+    ])
+    assert.deepEqual(deleted, ['s2'])
+    assert.equal(await sendPromotionPushes(supabase, 'vapid', [], '#/', send), 0)
+  } finally {
+    console.error = originalError
   }
 })

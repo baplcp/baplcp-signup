@@ -1,0 +1,16 @@
+{
+  "name": "BAPLCP 排球報名系統",
+  "short_name": "BAPLCP",
+  "description": "本週臨打報名、季打請假與活動資訊。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#eef1ff",
+  "icons": [
+    { "src": "images/app-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "images/app-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "images/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

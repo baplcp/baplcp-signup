@@ -34,12 +34,13 @@ export async function handleRegistrationAction(context: RegistrationActionContex
     const input = parseSaveRegistrationInput(body)
     let pickupLeaveDateId: number | null = null
     let hadPickupSelf = false
+    let beforePage: unknown
     if (input.activityDate && input.selfCount === 0) {
       try {
         pickupLeaveDateId = await fetchActivityDateId(supabase, activityId, input.activityDate)
         if (pickupLeaveDateId !== null) {
-          const page = await fetchLeaveSessionPage(supabase, activityId, pickupLeaveDateId, input.activityDate)
-          hadPickupSelf = hasActivePickupSelf(page, profile.userId)
+          beforePage = await fetchLeaveSessionPage(supabase, activityId, pickupLeaveDateId, input.activityDate)
+          hadPickupSelf = hasActivePickupSelf(beforePage, profile.userId)
         }
       } catch (error) {
         console.error('Pickup leave notification lookup failed', error)
@@ -55,7 +56,7 @@ export async function handleRegistrationAction(context: RegistrationActionContex
       submitTime: context.submitTime,
     })
     if (hadPickupSelf && pickupLeaveDateId !== null && input.activityDate) {
-      await context.notifyLeave?.({ kind: 'pickup', activityDateId: pickupLeaveDateId, activityDate: input.activityDate })
+      await context.notifyLeave?.({ kind: 'pickup', activityDateId: pickupLeaveDateId, activityDate: input.activityDate, before: beforePage })
     }
     return { body: { ok: true }, status: 200 }
   }

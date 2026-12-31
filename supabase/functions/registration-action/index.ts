@@ -2,11 +2,13 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders, getAuthenticatedProfile, jsonResponse, readJsonBody } from '../_shared/function-utils.ts'
 import { LOCAL_DEV_LOGIN } from '../_shared/local-dev-project.ts'
-import { confirmedPickupNames, sessionVacancy } from '../_shared/activity-vacancy.ts'
+import { readVapidConfig } from '../_shared/web-push.ts'
+import { confirmedPickupNames, promotedParticipants, sessionVacancy } from '../_shared/activity-vacancy.ts'
 import { handleRegistrationAction } from './actionHandlers.ts'
 import type { RegistrationDatabase } from './database.types.ts'
 import { errorMessage } from './errorMessage.ts'
-import { fetchLeaveSessionPage, isLeaveNotificationOpen, isNextUpcomingActivityDate, sendLeaveNotification } from './leaveNotification.ts'
+import { fetchLeaveSessionPage, isLeaveNotificationOpen, isNextUpcomingActivityDate, promotionMessages, sendLeaveNotification } from './leaveNotification.ts'
+import { sendPromotionPushes } from './promotionPush.ts'
 
 serve(async req => {
   const origin = req.headers.get('origin') ?? ''
@@ -53,6 +55,17 @@ serve(async req => {
             if (!(await isNextUpcomingActivityDate(supabase, event.activityDate, now))) return
             const page = await fetchLeaveSessionPage(supabase, activityId, event.activityDateId, event.activityDate)
             if (!isLeaveNotificationOpen(page.activity, event.activityDate, now)) return
+            // 先推播給從候補遞補成正取的人；自己處理失敗，不擋後面的群組提醒。
+            if (event.before) {
+              try {
+                const vapid = readVapidConfig(name => Deno.env.get(name))
+                const messages = promotionMessages(promotedParticipants(event.before, page), profile.userId, page.activity.title, event.activityDate)
+                if (!vapid && messages.length) console.error('Promotion push missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY')
+                if (vapid) await sendPromotionPushes(supabase, vapid, messages, `#/activities/${activityId}/${event.activityDateId}`)
+              } catch (error) {
+                console.error('Promotion push failed', error)
+              }
+            }
             const token = Deno.env.get('LINE_CHANNEL_ACCESS_TOKEN_SUB')
             const groupId = Deno.env.get('LINE_GROUP_ID_NOTIFY')
             if (!token || !groupId) {

@@ -1,6 +1,8 @@
+import type { PromotedParticipant } from '../_shared/activity-vacancy.ts'
 import { addTaiwanDays, parseTaiwanDateTime } from '../_shared/taiwan-date.ts'
 
-export type LeaveNotification = { kind: 'season' | 'pickup'; activityDateId: number; activityDate: string }
+// before 是請假寫入前的場次名單，用來比對誰從候補遞補成正取；沒有就只發群組提醒。
+export type LeaveNotification = { kind: 'season' | 'pickup'; activityDateId: number; activityDate: string; before?: any }
 
 export function isLeaveNotificationOpen(activity: any, activityDate: string, now: Date): boolean {
   if (activity.pickup_open_days_before == null || !activity.pickup_open_time) return false
@@ -57,4 +59,18 @@ export async function sendLeaveNotification(
     }),
   })
   if (!response.ok) throw new Error(`LINE push failed: ${await response.text()}`)
+}
+
+export type PromotionMessage = { userId: string; title: string; body: string }
+
+// 每位收件人一則通知：自己遞補、帶的朋友遞補都合併在同一則。請假的人自己不通知。
+export function promotionMessages(promoted: PromotedParticipant[], leaverUserId: string, activityTitle: string, activityDate: string): PromotionMessage[] {
+  const linesByUser = new Map<string, string[]>()
+  for (const participant of promoted) {
+    if (participant.userId === leaverUserId) continue
+    const lines = linesByUser.get(participant.userId) || []
+    lines.push(participant.isGuest ? `你帶的朋友 ${participant.name} 已從候補遞補為正取` : '你已從候補遞補為正取')
+    linesByUser.set(participant.userId, lines)
+  }
+  return [...linesByUser].map(([userId, lines]) => ({ userId, title: '遞補成功通知', body: `${lines.join('\n')}\n${activityTitle}　${activityDate}` }))
 }
