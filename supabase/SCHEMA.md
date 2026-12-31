@@ -55,6 +55,29 @@ approval status appropriate for the scenario under test. Anyone who can reach
 that project's API can act as the test account. Use disposable data there.
 Leave changes made with the shared account skip LINE group notifications.
 
+## Web Push (promotion notices)
+
+Members can enable browser notifications from the side menu. The browser's
+Web Push subscription is stored in `push_subscriptions` through
+`member-profile` (`push-config` returns the VAPID public key, `push-subscribe`
+upserts by endpoint and keeps the 10 newest per member, `push-unsubscribe`
+deletes the caller's own endpoint). Endpoints are accepted only for known push
+services (FCM, Apple, Mozilla, Windows).
+
+When a leave triggers the LINE group leave reminder, `registration-action`
+also compares the session roster before and after the leave and sends a Web
+Push to each member who, or whose guest, moved from the waitlist into a
+confirmed place, including the member who took the leave when their own guest
+moves up. Every organizer with a subscription also gets a roster change
+summary (who left, who moved up, remaining vacancy). A failed push is logged and never fails the leave; a
+subscription the push service reports as gone (404/410) is deleted.
+
+Function secrets: `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (base64url P-256
+key pair, e.g. from `npx web-push generate-vapid-keys`) and optional
+`VAPID_SUBJECT` (an `https:` or `mailto:` contact). Without the keys the
+feature reports itself as unavailable and nothing is sent. Changing the key
+pair invalidates every stored subscription.
+
 Deploy `activity-admin`, `member-profile` and `registration-action` to that
 project, run `npm.cmd run dev` and open `http://localhost:5173/baplcp-signup/`.
 The Vite development page signs in automatically when configured for this
@@ -241,6 +264,17 @@ Roles:
 - `engineer`
 - `member`
 
+### `push_subscriptions`
+
+One row per browser that enabled notifications. RLS is enabled with no
+policies; only the service role reads or writes it.
+
+- `id uuid` primary key
+- `member_id uuid` → `members.id` (cascade delete)
+- `endpoint text unique` — push service URL
+- `p256dh text`, `auth text` — browser encryption keys (base64url)
+- `created_at timestamptz`
+
 ## Migration Index
 
 - `20261112160000_add_member_approval.sql`: marks existing members approved and leaves new accounts pending administrator review.
@@ -364,3 +398,5 @@ Roles:
   member-priority cutoff (first Tuesday 23:59 after pickup opens, dates from
   2026-10-01) members may bring a second guest; adds
   `pickup_guest_priority_cutoff` and `pickup_guest_invitation_limit`.
+- `20261231000000_add_push_subscriptions.sql`: adds `push_subscriptions` for
+  Web Push promotion notices; service-role access only.

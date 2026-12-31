@@ -3,6 +3,8 @@ import { ref, computed, nextTick, watch, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiffStore } from '~/stores/liff'
 import UiDialog from '~/components/ui/UiDialog.vue'
+import PushNotificationDialog from '~/components/notifications/PushNotificationDialog.vue'
+import { shouldPromptPushOnFirstLaunch } from '~/utils/pushSupport'
 
 const route = useRoute()
 const router = useRouter()
@@ -59,6 +61,21 @@ function toggleMenu() {
 function closeMenu() {
   isMenuOpen.value = false
 }
+
+const isPushDialogOpen = ref(false)
+function openPushDialog() {
+  closeMenu()
+  isPushDialogOpen.value = true
+}
+
+// 第一次從主畫面圖示開啟時，登入後直接帶出通知設定。
+watch(
+  () => Boolean(liffStore.userId && liffStore.memberProfileInitialized && !liffStore.memberProfileError && !isApprovalPending.value),
+  ready => {
+    if (ready && shouldPromptPushOnFirstLaunch()) isPushDialogOpen.value = true
+  },
+  { immediate: true }
+)
 
 function requestLineLogin() {
   closeMenu()
@@ -232,6 +249,10 @@ watch(isApprovalPending, async pending => {
                 <span class="drawer-icon"><img src="/images/icon-video.png" alt="" /></span>
                 <span>打球影片</span>
               </a>
+              <button v-if="liffStore.userId" class="drawer-link drawer-link--button" type="button" @click="openPushDialog">
+                <span class="drawer-icon"><img src="/images/icon-bell.png" alt="" /></span>
+                <span>推播通知</span>
+              </button>
               <a class="drawer-link" href="https://store.line.me/stickershop/product/30532466/" target="_blank" rel="noreferrer">
                 <span class="drawer-icon is-warm"><img src="/images/icon-donate.png" alt="" /></span>
                 <span>贊助胖貓貓</span>
@@ -269,6 +290,8 @@ watch(isApprovalPending, async pending => {
         </div>
       </UiDialog>
     </header>
+
+    <PushNotificationDialog :open="isPushDialogOpen" @close="isPushDialogOpen = false" />
 
     <div v-if="isAwaitingAuth" class="auth-wall" aria-live="polite">
       <div class="auth-wall__card">
@@ -734,6 +757,15 @@ watch(isApprovalPending, async pending => {
   text-decoration: none;
   font-size: 16px;
   line-height: 1.4;
+}
+
+.drawer-link--button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
 }
 
 .drawer-icon {

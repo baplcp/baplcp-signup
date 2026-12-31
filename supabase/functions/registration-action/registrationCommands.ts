@@ -3,7 +3,7 @@ import { addTaiwanDays, parseTaiwanDateTime } from '../_shared/taiwan-date.ts'
 import type { parseSeasonLeaveInput } from '../_shared/input-validation.ts'
 import { evaluateSeasonPlans } from '../_shared/season-plan-eligibility.ts'
 import { normalizeSeasonPlan, SEASON_PLAN_HALF_YEAR, SEASON_PLAN_LATE_QUARTER, SEASON_PLAN_QUARTER, seasonPlanCoversDate } from '../_shared/season-plan.ts'
-import type { LeaveNotification } from './leaveNotification.ts'
+import { fetchLeaveSessionPage, isLeaveNotificationOpen, type LeaveNotification } from './leaveNotification.ts'
 import type { RegistrationDatabaseClient } from './database.types.ts'
 import {
   findActiveSeasonRegistrations,
@@ -65,6 +65,15 @@ export async function updateSeasonLeave(context: RegistrationCommandContext, inp
   const activityDates = await fetchActivityDates(supabase, activityId)
   const seasonRegistration = seasonRegistrations.find(registration => seasonPlanCoversDate(registration.season_plan, activityDate, activityDates))
   if (!seasonRegistration) return { error: 'season_plan_not_covering_date', status: 400 }
+  // 只有會發請假提醒的時段才多讀一次請假前名單，用來找出被遞補的人。
+  let before: unknown
+  if (selfCount === 0 && context.notifyLeave && isLeaveNotificationOpen(activity, activityDate, now)) {
+    try {
+      before = await fetchLeaveSessionPage(supabase, activityId, activityDateId, activityDate)
+    } catch (error) {
+      console.error('Season leave promotion lookup failed', error)
+    }
+  }
   const { data: newlyOnLeave, error } = await supabase.rpc('save_season_leave_action_v1', {
     p_season_id: activityId,
     p_activity_date_id: activityDateId,
@@ -74,7 +83,7 @@ export async function updateSeasonLeave(context: RegistrationCommandContext, inp
     p_guests: normalizedGuests,
   })
   if (error) throw error
-  if (newlyOnLeave) await context.notifyLeave?.({ kind: 'season', activityDateId, activityDate })
+  if (newlyOnLeave) await context.notifyLeave?.({ kind: 'season', activityDateId, activityDate, before })
   return { ok: true }
 }
 

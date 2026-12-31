@@ -41,6 +41,7 @@ export type RegistrationDatabase = {
         paid_ac: boolean
       }>
       activity_dates: Table<{ id: number; season_id: number; activity_date: string }>
+      push_subscriptions: Table<{ id: string; member_id: string; endpoint: string; p256dh: string; auth: string; created_at: string }>
     }
     Functions: {
       save_registration_action_v1: Rpc<{

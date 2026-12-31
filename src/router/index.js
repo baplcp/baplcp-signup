@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, START_LOCATION } from 'vue-router'
 import Home from '~/views/home/index.vue'
+import { getLatestActivitySession } from '~/services/activityService'
 import { useLiffStore } from '~/stores/liff'
 
 const publicRoutes = [
@@ -7,6 +8,23 @@ const publicRoutes = [
     path: '/',
     name: 'home',
     component: Home,
+  },
+  {
+    // 主畫面圖示的固定入口：每次開啟都導到最近一場球局，沒有場次或查詢失敗就到球局列表。
+    path: '/latest',
+    name: 'latest-activity',
+    component: Home,
+    beforeEnter: async () => {
+      try {
+        const session = await getLatestActivitySession()
+        if (session) {
+          return { name: 'activity', params: { id: session.season_id, activityDateId: session.activity_date_id }, query: { type: 'latest' }, replace: true }
+        }
+      } catch (error) {
+        console.warn('Unable to load the latest activity', error)
+      }
+      return { name: 'activities', replace: true }
+    },
   },
   {
     path: '/activities',
