@@ -63,14 +63,28 @@ export async function sendLeaveNotification(
 
 export type PromotionMessage = { userId: string; title: string; body: string }
 
-// 每位收件人一則通知：自己遞補、帶的朋友遞補都合併在同一則。請假的人自己不通知。
-export function promotionMessages(promoted: PromotedParticipant[], leaverUserId: string, activityTitle: string, activityDate: string): PromotionMessage[] {
-  const linesByUser = new Map<string, string[]>()
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
+
+function weekdayLabel(activityDate: string): string {
+  const [year, month, day] = activityDate.split('-').map(Number)
+  return `週${WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]}`
+}
+
+// 每位收件人一則通知：自己遞補、帶的朋友遞補都合併在同一則。
+// 請假的人如果因此讓自己帶的朋友遞補上來，也會收到通知。
+export function promotionMessages(promoted: PromotedParticipant[], activityDate: string): PromotionMessage[] {
+  const byUser = new Map<string, { self: boolean; guests: string[] }>()
   for (const participant of promoted) {
-    if (participant.userId === leaverUserId) continue
-    const lines = linesByUser.get(participant.userId) || []
-    lines.push(participant.isGuest ? `你帶的朋友 ${participant.name} 已從候補遞補為正取` : '你已從候補遞補為正取')
-    linesByUser.set(participant.userId, lines)
+    const entry = byUser.get(participant.userId) || { self: false, guests: [] }
+    if (participant.isGuest) entry.guests.push(participant.name)
+    else entry.self = true
+    byUser.set(participant.userId, entry)
   }
-  return [...linesByUser].map(([userId, lines]) => ({ userId, title: '遞補成功通知', body: `${lines.join('\n')}\n${activityTitle}　${activityDate}` }))
+  const day = weekdayLabel(activityDate)
+  return [...byUser].map(([userId, { self, guests }]) => {
+    const friends = guests.map(name => `「${name}」`).join('、')
+    if (!guests.length) return { userId, title: `你${day}補上囉！`, body: '你已從候補補上，記得來打球唷 🏐' }
+    if (self) return { userId, title: `你和朋友${friends}${day}補上囉！`, body: '你和你報名的群外朋友都已補上，記得通知他一起來打球唷 🏐' }
+    return { userId, title: `你的朋友${friends}${day}補上囉！`, body: '你報名的群外朋友已補上，記得通知他來打球唷 🏐' }
+  })
 }

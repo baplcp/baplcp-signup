@@ -206,18 +206,24 @@ test('a leave from the waitlist or a later signup is not a promotion', () => {
   assert.deepEqual(promotedParticipants(smallBefore, after), [])
 })
 
-test('builds one promotion message per recipient and skips the leaver', () => {
+test('builds one promotion message per recipient with the weekday of the session', () => {
   const messages = promotionMessages(
     [
+      { userId: LINE_ID('b'), name: 'p1', isGuest: false },
       { userId: LINE_ID('c'), name: 'p2', isGuest: false },
       { userId: LINE_ID('c'), name: '阿美', isGuest: true },
-      { userId: LINE_ID('a'), name: '請假者的朋友', isGuest: true },
+      // 請假的人自己帶的朋友遞補上來，也會通知他。
+      { userId: LINE_ID('a'), name: '尼豪', isGuest: true },
+      { userId: LINE_ID('a'), name: '小胖', isGuest: true },
     ],
-    LINE_ID('a'),
-    '週五排球',
-    '2026-11-08'
+    '2027-01-03'
   )
-  assert.deepEqual(messages, [{ userId: LINE_ID('c'), title: '遞補成功通知', body: '你已從候補遞補為正取\n你帶的朋友 阿美 已從候補遞補為正取\n週五排球　2026-11-08' }])
+  assert.deepEqual(messages, [
+    { userId: LINE_ID('b'), title: '你週日補上囉！', body: '你已從候補補上，記得來打球唷 🏐' },
+    { userId: LINE_ID('c'), title: '你和朋友「阿美」週日補上囉！', body: '你和你報名的群外朋友都已補上，記得通知他一起來打球唷 🏐' },
+    { userId: LINE_ID('a'), title: '你的朋友「尼豪」、「小胖」週日補上囉！', body: '你報名的群外朋友已補上，記得通知他來打球唷 🏐' },
+  ])
+  assert.equal(promotionMessages([{ userId: LINE_ID('b'), name: 'p1', isGuest: false }], '2026-11-06')[0].title, '你週五補上囉！')
 })
 
 function pushStore() {

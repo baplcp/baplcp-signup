@@ -67,7 +67,8 @@ services (FCM, Apple, Mozilla, Windows).
 When a leave triggers the LINE group leave reminder, `registration-action`
 also compares the session roster before and after the leave and sends a Web
 Push to each member who, or whose guest, moved from the waitlist into a
-confirmed place. A failed push is logged and never fails the leave; a
+confirmed place, including the member who took the leave when their own guest
+moves up. A failed push is logged and never fails the leave; a
 subscription the push service reports as gone (404/410) is deleted.
 
 Function secrets: `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (base64url P-256

@@ -59,7 +59,7 @@ serve(async req => {
             if (event.before) {
               try {
                 const vapid = readVapidConfig(name => Deno.env.get(name))
-                const messages = promotionMessages(promotedParticipants(event.before, page), profile.userId, page.activity.title, event.activityDate)
+                const messages = promotionMessages(promotedParticipants(event.before, page), event.activityDate)
                 if (!vapid && messages.length) console.error('Promotion push missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY')
                 if (vapid) await sendPromotionPushes(supabase, vapid, messages, `#/activities/${activityId}/${event.activityDateId}`)
               } catch (error) {
