@@ -26,6 +26,7 @@ const ROLE_CONFIG = {
 const defaultAvatar = import.meta.env.BASE_URL + 'images/cookie.png'
 const roleConfig = computed(() => ROLE_CONFIG[liffStore.role] ?? ROLE_CONFIG.member)
 const isOrganizer = computed(() => liffStore.role === 'organizer')
+const hasPendingApprovals = computed(() => isOrganizer.value && liffStore.pendingApprovalCount > 0)
 const navScrollProgress = ref(0)
 
 const headerMode = computed(() => route.meta.header ?? 'default')
@@ -137,10 +138,18 @@ watch(isApprovalPending, async pending => {
       </button>
       <RouterLink :to="{ name: 'home' }" class="brand" aria-label="回到首頁 BAPLCP" />
       <span id="nav-extra"></span>
-      <button @click="toggleMenu" class="menu-btn" type="button" :aria-label="isMenuOpen ? '關閉選單' : '開啟選單'" aria-haspopup="dialog" :aria-expanded="isMenuOpen">
+      <button
+        @click="toggleMenu"
+        class="menu-btn"
+        type="button"
+        :aria-label="(isMenuOpen ? '關閉選單' : '開啟選單') + (hasPendingApprovals ? '，有會員待審核' : '')"
+        aria-haspopup="dialog"
+        :aria-expanded="isMenuOpen"
+      >
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M4.5 7H19.5M4.5 12H19.5M4.5 17H19.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
         </svg>
+        <span v-if="hasPendingApprovals" class="notice-dot" aria-hidden="true"></span>
       </button>
 
       <UiDialog
@@ -245,8 +254,12 @@ watch(isApprovalPending, async pending => {
                 <span>季打退費</span>
               </RouterLink>
               <RouterLink @click="closeMenu" class="drawer-link" :to="{ name: 'admin-members' }">
-                <span class="drawer-icon is-refund" aria-hidden="true">✓</span>
+                <span class="drawer-icon-wrap">
+                  <span class="drawer-icon is-refund" aria-hidden="true">✓</span>
+                  <span v-if="hasPendingApprovals" class="notice-dot" aria-hidden="true"></span>
+                </span>
                 <span>會員審核</span>
+                <span v-if="hasPendingApprovals" class="visually-hidden">（{{ liffStore.pendingApprovalCount }} 位待審核）</span>
               </RouterLink>
             </nav>
           </section>
@@ -448,6 +461,7 @@ watch(isApprovalPending, async pending => {
 }
 
 .menu-btn {
+  position: relative;
   width: 24px;
   height: 24px;
   display: grid;
@@ -460,6 +474,33 @@ watch(isApprovalPending, async pending => {
   height: 24px;
   color: var(--neutral-0);
   transition: filter 0.25s ease;
+}
+
+.notice-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--neutral-0);
+  border-radius: 50%;
+  background: var(--danger-500);
+  pointer-events: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.drawer-icon-wrap {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
 }
 
 .nav.is-scrolled {

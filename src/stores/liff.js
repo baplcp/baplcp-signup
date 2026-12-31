@@ -28,6 +28,7 @@ export const useLiffStore = defineStore('liff', () => {
   const memberProfileAuthFailed = ref(false)
   const isSeason = ref(false)
   const participationCount = ref(null)
+  const pendingApprovalCount = ref(0)
   const memberProfileInitialized = ref(false)
   const pendingRedirect = ref(null)
 
@@ -106,6 +107,7 @@ export const useLiffStore = defineStore('liff', () => {
       approvedAt.value = profile.approvedAt
       isSeason.value = profile.isSeason
       participationCount.value = profile.participationCount
+      pendingApprovalCount.value = profile.pendingApprovalCount
       localStorage.removeItem(AUTO_RELOGIN_AT_KEY)
     } catch (e) {
       console.warn('syncMember exception', e)
@@ -374,6 +376,7 @@ export const useLiffStore = defineStore('liff', () => {
     memberProfileError,
     isSeason,
     participationCount,
+    pendingApprovalCount,
     memberProfileInitialized,
     pendingRedirect,
     initialize,
