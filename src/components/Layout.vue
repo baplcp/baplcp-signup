@@ -260,14 +260,14 @@ watch(isApprovalPending, async pending => {
                 <span class="drawer-icon"><img src="/images/icon-video.png" alt="" /></span>
                 <span>打球影片</span>
               </a>
+              <button v-if="liffStore.userId" class="drawer-link drawer-link--button" type="button" @click="openPushDialog">
+                <span class="drawer-icon"><img src="/images/icon-bell.png" alt="" /></span>
+                <span>推播通知</span>
+              </button>
               <a class="drawer-link" href="https://store.line.me/stickershop/product/30532466/" target="_blank" rel="noreferrer">
                 <span class="drawer-icon is-warm"><img src="/images/icon-donate.png" alt="" /></span>
                 <span>贊助胖貓貓</span>
               </a>
-              <button v-if="liffStore.userId" class="drawer-link drawer-link--button" type="button" @click="openPushDialog">
-                <span class="drawer-icon is-warm"><img src="/images/icon-bell.png" alt="" /></span>
-                <span>推播通知</span>
-              </button>
             </nav>
           </section>
           <section v-if="isOrganizer" class="drawer-section" aria-labelledby="drawer-admin-title">
