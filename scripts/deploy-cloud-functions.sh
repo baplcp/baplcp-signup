@@ -155,9 +155,16 @@ fi
 echo ""
 FAILED=()
 
+# CLI v3 以 --remote 指定目標專案；v2 沒有這個參數，要用 --project-ref。
+if supabase functions deploy --help 2>&1 | grep -q -- '--remote'; then
+  TARGET_FLAG="--remote=$PROJECT_REF"
+else
+  TARGET_FLAG="--project-ref=$PROJECT_REF"
+fi
+
 for FUNCTION_NAME in "${FUNCTIONS[@]}"; do
   echo "正在部署 $FUNCTION_NAME..."
-  if supabase functions deploy "$FUNCTION_NAME" --remote="$PROJECT_REF" --no-verify-jwt --yes; then
+  if supabase functions deploy "$FUNCTION_NAME" "$TARGET_FLAG" --no-verify-jwt --yes; then
     echo "✓ $FUNCTION_NAME 部署成功"
   else
     echo "✗ $FUNCTION_NAME 部署失敗"
