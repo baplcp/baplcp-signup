@@ -38,6 +38,23 @@ export function usePageTopColor(source) {
   onBeforeUnmount(release)
 }
 
+function parseHexColor(color) {
+  const match = /^#([0-9a-f]{6})$/i.exec(color || '')
+  if (!match) return null
+  const value = parseInt(match[1], 16)
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+}
+
+// 導覽列捲動時由透明漸變成白色；狀態列用同樣的進度從頁面頂端顏色淡到白色。
+export function fadeToDefaultTopColor(color, progress) {
+  const from = parseHexColor(color)
+  const to = parseHexColor(DEFAULT_TOP_COLOR)
+  if (!from) return DEFAULT_TOP_COLOR
+  const ratio = Math.max(0, Math.min(Number(progress) || 0, 1))
+  const channels = from.map((channel, index) => Math.round(channel + (to[index] - channel) * ratio))
+  return '#' + channels.map(channel => channel.toString(16).padStart(2, '0')).join('')
+}
+
 export function applyStatusBarColor(color) {
   const resolved = color || DEFAULT_TOP_COLOR
 
@@ -49,6 +66,7 @@ export function applyStatusBarColor(color) {
   }
   meta.content = resolved
 
-  // 較新的 iOS 不看 theme-color，而是取 body 底色（見 base.css）。
+  // 較新的 iOS 不看 theme-color，而是取貼齊畫面頂端的 fixed 元素底色
+  //（Layout.vue 的 .status-bar-tint）；body 維持白底，底部工具列才不會跟著上色。
   document.documentElement.style.setProperty('--status-bar-color', resolved)
 }

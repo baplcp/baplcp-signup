@@ -32,10 +32,11 @@ body {
   overscroll-behavior: none;
 }
 
-/* 手機版 Layout 佔滿畫面，body 底色只會被瀏覽器拿來決定狀態列顏色（useStatusBarColor.js）。 */
+/* 手機版 Layout 佔滿畫面，body 底色只會被瀏覽器拿來替上下工具列上色；
+   維持白底讓底部工具列不上色，頂端狀態列改由 Layout.vue 的 .status-bar-tint 決定。 */
 @media (max-width: 767.98px) {
   body {
-    background: var(--status-bar-color, var(--surface));
+    background: var(--surface);
   }
 }
 

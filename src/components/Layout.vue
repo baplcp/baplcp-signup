@@ -5,7 +5,7 @@ import { useLiffStore } from '~/stores/liff'
 import UiDialog from '~/components/ui/UiDialog.vue'
 import PushNotificationDialog from '~/components/notifications/PushNotificationDialog.vue'
 import { consumePushSetupRequest } from '~/utils/pushSupport'
-import { activePageTopColor, applyStatusBarColor } from '~/composables/useStatusBarColor'
+import { activePageTopColor, applyStatusBarColor, fadeToDefaultTopColor } from '~/composables/useStatusBarColor'
 
 const route = useRoute()
 const router = useRouter()
@@ -42,10 +42,12 @@ const navStyle = computed(() => ({
   '--nav-bg-opacity': String(navBackgroundOpacity.value),
 }))
 
-// 狀態列底色跟著畫面最頂端：預設導覽列是透明的，露出頁面頂端顏色；捲動後導覽列轉白。
+// 狀態列底色跟著畫面最頂端：預設導覽列是透明的，露出頁面頂端顏色；捲動時與導覽列一起淡成白色。
 const statusBarColor = computed(() => {
-  if (headerMode.value !== 'default' || isNavScrolled.value) return null
-  return activePageTopColor.value
+  if (headerMode.value !== 'default' || !activePageTopColor.value) return null
+  // 取到 5% 一階，避免每個捲動事件都重設顏色。
+  const progress = Math.round(navScrollProgress.value * 20) / 20
+  return fadeToDefaultTopColor(activePageTopColor.value, progress)
 })
 watch(statusBarColor, applyStatusBarColor, { immediate: true })
 
@@ -147,6 +149,7 @@ watch(isApprovalPending, async pending => {
 
 <template>
   <div ref="scrollBox" @scroll.passive="handleScroll" class="layout phone-container" :class="{ 'is-approval-pending': isApprovalPending }">
+    <div class="status-bar-tint" aria-hidden="true"></div>
     <header v-if="isShowSimpleHeader" class="simple-header" :inert="isApprovalPending">
       <button @click="goBack" class="icon-button" id="back-button" type="button" aria-label="返回上一頁">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -382,6 +385,25 @@ watch(isApprovalPending, async pending => {
 
 .app-page {
   height: 100%;
+}
+
+/* iOS 26 Safari 取貼齊畫面頂端的 fixed 元素底色為狀態列上色；底部沒有對應元素，就用 body 的白底。 */
+.status-bar-tint {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .status-bar-tint {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: calc(var(--layer-navigation) + 1);
+    display: block;
+    height: max(12px, env(safe-area-inset-top));
+    background: var(--status-bar-color, var(--surface));
+    pointer-events: none;
+  }
 }
 
 .approval-overlay {
