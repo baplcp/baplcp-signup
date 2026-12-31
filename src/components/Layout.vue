@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useLiffStore } from '~/stores/liff'
 import UiDialog from '~/components/ui/UiDialog.vue'
 import PushNotificationDialog from '~/components/notifications/PushNotificationDialog.vue'
+import { activePageTopColor, applyStatusBarColor } from '~/composables/useStatusBarColor'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,6 +40,13 @@ const navStyle = computed(() => ({
   '--nav-progress': String(navScrollProgress.value),
   '--nav-bg-opacity': String(navBackgroundOpacity.value),
 }))
+
+// 狀態列底色跟著畫面最頂端：預設導覽列是透明的，露出頁面頂端顏色；捲動後導覽列轉白。
+const statusBarColor = computed(() => {
+  if (headerMode.value !== 'default' || isNavScrolled.value) return null
+  return activePageTopColor.value
+})
+watch(statusBarColor, applyStatusBarColor, { immediate: true })
 
 function setNavScrollProgress(progress) {
   navScrollProgress.value = Math.max(0, Math.min(Number(progress) || 0, 1))

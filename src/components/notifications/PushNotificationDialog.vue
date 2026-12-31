@@ -17,7 +17,7 @@ const { status, busy, error, refresh, enable, disable } = usePushNotifications()
 const COPY = {
   checking: '正在確認這台裝置的通知狀態…',
   off: '開啟後，當你或你帶的朋友從候補遞補成正取時，這台裝置會收到通知。',
-  on: '這台裝置已開啟通知。當你或你帶的朋友從候補遞補成正取時會通知你。',
+  on: '當你或你帶的朋友從候補遞補成正取時，這台裝置會收到通知。',
   denied: '這台裝置已封鎖通知。請到手機或瀏覽器的設定裡允許 BAPLCP 的通知，再回來開啟。',
   unsupported: '這個瀏覽器不支援推播通知，請更新系統或改用其他瀏覽器。',
   unavailable: '通知功能尚未開放，請稍後再試。',
@@ -41,7 +41,12 @@ watch(
 
 <template>
   <UiDialog :open="open" title="遞補通知" overlay-class="shared-dialog-overlay" content-class="shared-dialog push-dialog" @close="emit('close')">
-    <h2 class="shared-dialog-title">遞補通知</h2>
+    <span v-if="status === 'on'" class="push-dialog-check" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" width="28" height="28">
+        <path d="M5 12.5L10 17.5L19 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </span>
+    <h2 class="shared-dialog-title">{{ status === 'on' ? '通知已開啟' : '遞補通知' }}</h2>
     <p class="shared-dialog-copy push-dialog-copy" aria-live="polite">{{ copy }}</p>
     <ol v-if="steps" class="push-dialog-steps">
       <li v-for="step in steps" :key="step">{{ step }}</li>
@@ -54,6 +59,17 @@ watch(
 </template>
 
 <style scoped>
+.push-dialog-check {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--success-500) 16%, transparent);
+  color: var(--success-500);
+}
+
 .push-dialog-copy {
   margin-bottom: 16px;
 }

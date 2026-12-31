@@ -32,6 +32,13 @@ body {
   overscroll-behavior: none;
 }
 
+/* 手機版 Layout 佔滿畫面，body 底色只會被瀏覽器拿來決定狀態列顏色（useStatusBarColor.js）。 */
+@media (max-width: 767.98px) {
+  body {
+    background: var(--status-bar-color, var(--surface));
+  }
+}
+
 img,
 svg,
 video,

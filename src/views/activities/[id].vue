@@ -10,10 +10,26 @@ import ActivitySeasonPlanSheet from '~/components/activity/ActivitySeasonPlanShe
 import ActivitySignupSheet from '~/components/activity/ActivitySignupSheet.vue'
 import ActivitySummaryCard from '~/components/activity/ActivitySummaryCard.vue'
 import { useActiveActivityPage } from '~/composables/useActiveActivityPage'
+import { usePageTopColor } from '~/composables/useStatusBarColor'
 
 const { navigation, activity, summary, members, signup, dialogs, admin, elementRefs, actions } = useActiveActivityPage()
 const { router } = navigation
 const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageTheme?.heroCatImage || 'images/cat-hide.png'))
+
+// 各種頁面狀態的頂端顏色：同時是 hero 漸層的起點與手機狀態列的底色。
+const HERO_TOP_COLORS = {
+  upcoming: '#1bc4bf',
+  ended: '#7b82a8',
+  pending: '#b9bdd6',
+  season: '#c87416',
+}
+const THEME_TOP_COLORS = { 'theme-xmas': '#c4904d' }
+const heroTopColor = computed(() => THEME_TOP_COLORS[activity.pageTheme?.className] || HERO_TOP_COLORS[activity.activityType] || '#5768ff')
+usePageTopColor(() => {
+  if (activity.activityNotFound || activity.activityLoadState === 'error') return '#e8e9f5'
+  if (activity.isStale) return '#fff7df'
+  return heroTopColor.value
+})
 </script>
 
 <template>
@@ -35,7 +51,7 @@ const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageThe
     </div>
   </div>
 
-  <main v-else class="active-activity-page" :class="activity.pageClasses" @keydown.esc="actions.handleEscape">
+  <main v-else class="active-activity-page" :class="activity.pageClasses" :style="{ '--page-top-color': heroTopColor }" @keydown.esc="actions.handleEscape">
     <div v-if="activity.isStale" class="activity-stale-notice" role="status">
       名單暫時未同步，畫面顯示最近一次資料。
       <button type="button" @click="actions.retryRefresh">重新整理</button>
@@ -207,7 +223,7 @@ const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageThe
 <style scoped>
 .active-activity-page {
   height: 100%;
-  background: linear-gradient(180deg, #5768ff 0%, #6373ff 7%, #7d8af9 13%, #c1c6f1 20%, #e8e9f5 27%, #fff 35%, #fff 100%);
+  background: linear-gradient(180deg, var(--page-top-color) 0%, #6373ff 7%, #7d8af9 13%, #c1c6f1 20%, #e8e9f5 27%, #fff 35%, #fff 100%);
 }
 
 .activity-stale-notice {
@@ -226,24 +242,24 @@ const heroCatImage = computed(() => import.meta.env.BASE_URL + (activity.pageThe
 }
 
 .active-activity-page.hero-upcoming {
-  background: linear-gradient(180deg, #1bc4bf 0%, #22cec9 7%, #3dd5d0 13%, #a8ebe9 20%, #ddf5f4 27%, #fff 35%, #fff 100%);
+  background: linear-gradient(180deg, var(--page-top-color) 0%, #22cec9 7%, #3dd5d0 13%, #a8ebe9 20%, #ddf5f4 27%, #fff 35%, #fff 100%);
 }
 
 .active-activity-page.hero-ended {
-  background: linear-gradient(180deg, #7b82a8 0%, #8b91b8 7%, #9ea4c6 13%, #c9cbd8 20%, #e6e6ef 27%, #fff 35%, #fff 100%);
+  background: linear-gradient(180deg, var(--page-top-color) 0%, #8b91b8 7%, #9ea4c6 13%, #c9cbd8 20%, #e6e6ef 27%, #fff 35%, #fff 100%);
 }
 
 .active-activity-page.hero-pending {
-  background: linear-gradient(180deg, #b9bdd6 0%, #c6c9df 7%, #d3d5e6 13%, #e4e5ef 20%, #f0f0f6 27%, #fff 35%, #fff 100%);
+  background: linear-gradient(180deg, var(--page-top-color) 0%, #c6c9df 7%, #d3d5e6 13%, #e4e5ef 20%, #f0f0f6 27%, #fff 35%, #fff 100%);
 }
 
 .active-activity-page.hero-season {
-  background: linear-gradient(180deg, #c87416 0%, #d4820f 7%, #e09a3a 13%, #f0bf78 20%, #fae1b8 27%, #fff 35%, #fff 100%);
+  background: linear-gradient(180deg, var(--page-top-color) 0%, #d4820f 7%, #e09a3a 13%, #f0bf78 20%, #fae1b8 27%, #fff 35%, #fff 100%);
 }
 
 /* 12/27 聖誕限定：沿用通知卡片的金色 #d5a262。 */
 .active-activity-page.theme-xmas {
-  background: linear-gradient(180deg, #c4904d 0%, #cc9a57 7%, #d5a262 13%, #e6c79d 20%, #f5e7d2 27%, #fff 35%, #fff 100%);
+  background: linear-gradient(180deg, var(--page-top-color) 0%, #cc9a57 7%, #d5a262 13%, #e6c79d 20%, #f5e7d2 27%, #fff 35%, #fff 100%);
 }
 
 /* 飄雪：兩層雪花各自往下位移一個圖樣高度後循環，速度不同以製造遠近感。 */

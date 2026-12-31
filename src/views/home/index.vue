@@ -6,6 +6,7 @@ import HomeHero from '~/components/home/HomeHero.vue'
 import HomeInfoCard from '~/components/home/HomeInfoCard.vue'
 import HomeParticipationCard from '~/components/home/HomeParticipationCard.vue'
 import HomeUtilityItem from '~/components/home/HomeUtilityItem.vue'
+import { usePageTopColor } from '~/composables/useStatusBarColor'
 import { useHomeStore } from '~/stores/home'
 import { useLiffStore } from '~/stores/liff'
 
@@ -15,6 +16,9 @@ const latestActivityTo = ref({ name: 'activities' })
 const participationCount = ref(0)
 const participationLoading = ref(true)
 const imagesBaseUrl = import.meta.env.BASE_URL + 'images/'
+
+// 與 HomeHero 漸層頂端的 --primary-700 一致。
+usePageTopColor('#5768ff')
 
 async function loadLatestActivity() {
   try {
