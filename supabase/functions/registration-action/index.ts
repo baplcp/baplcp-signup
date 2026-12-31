@@ -7,8 +7,8 @@ import { confirmedPickupNames, promotedParticipants, sessionVacancy } from '../_
 import { handleRegistrationAction } from './actionHandlers.ts'
 import type { RegistrationDatabase } from './database.types.ts'
 import { errorMessage } from './errorMessage.ts'
-import { fetchLeaveSessionPage, isLeaveNotificationOpen, isNextUpcomingActivityDate, promotionMessages, sendLeaveNotification } from './leaveNotification.ts'
-import { sendPromotionPushes } from './promotionPush.ts'
+import { fetchLeaveSessionPage, isLeaveNotificationOpen, isNextUpcomingActivityDate, organizerLeaveMessages, promotionMessages, sendLeaveNotification } from './leaveNotification.ts'
+import { fetchOrganizerUserIds, sendPromotionPushes } from './promotionPush.ts'
 
 serve(async req => {
   const origin = req.headers.get('origin') ?? ''
@@ -55,16 +55,19 @@ serve(async req => {
             if (!(await isNextUpcomingActivityDate(supabase, event.activityDate, now))) return
             const page = await fetchLeaveSessionPage(supabase, activityId, event.activityDateId, event.activityDate)
             if (!isLeaveNotificationOpen(page.activity, event.activityDate, now)) return
-            // 先推播給從候補遞補成正取的人；自己處理失敗，不擋後面的群組提醒。
-            if (event.before) {
-              try {
-                const vapid = readVapidConfig(name => Deno.env.get(name))
-                const messages = promotionMessages(promotedParticipants(event.before, page), event.activityDate)
-                if (!vapid && messages.length) console.error('Promotion push missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY')
-                if (vapid) await sendPromotionPushes(supabase, vapid, messages, `#/activities/${activityId}/${event.activityDateId}`)
-              } catch (error) {
-                console.error('Promotion push failed', error)
+            // 先送 Web Push：被遞補的人收到遞補通知，主揪收到名單異動。自己處理失敗，不擋後面的群組提醒。
+            try {
+              const vapid = readVapidConfig(name => Deno.env.get(name))
+              if (!vapid) {
+                console.error('Web push missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY')
+              } else {
+                const promoted = event.before ? promotedParticipants(event.before, page) : []
+                const organizers = await fetchOrganizerUserIds(supabase)
+                const messages = [...promotionMessages(promoted, event.activityDate), ...organizerLeaveMessages(organizers, profile.displayName, promoted, sessionVacancy(page), event.activityDate)]
+                await sendPromotionPushes(supabase, vapid, messages, `#/activities/${activityId}/${event.activityDateId}`)
               }
+            } catch (error) {
+              console.error('Web push failed', error)
             }
             const token = Deno.env.get('LINE_CHANNEL_ACCESS_TOKEN_SUB')
             const groupId = Deno.env.get('LINE_GROUP_ID_NOTIFY')

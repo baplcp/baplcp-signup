@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { confirmedPickupNames, promotedParticipants, sessionVacancy } from '../_shared/activity-vacancy.ts'
-import { fetchLeaveSessionPage, hasActivePickupSelf, isLeaveNotificationOpen, isNextUpcomingActivityDate, promotionMessages, sendLeaveNotification } from './leaveNotification.ts'
+import {
+  fetchLeaveSessionPage,
+  hasActivePickupSelf,
+  isLeaveNotificationOpen,
+  isNextUpcomingActivityDate,
+  organizerLeaveMessages,
+  promotionMessages,
+  sendLeaveNotification,
+} from './leaveNotification.ts'
 import { sendPromotionPushes } from './promotionPush.ts'
 
 test('leave reminders start two hours after pickup registration opens in Taiwan time', () => {
@@ -226,6 +234,19 @@ test('builds one promotion message per recipient with the weekday of the session
   assert.equal(promotionMessages([{ userId: LINE_ID('b'), name: 'p1', isGuest: false }], '2026-11-06')[0].title, '你週五補上囉！')
 })
 
+test('organizers get one roster change summary per leave', () => {
+  const promoted = [
+    { userId: LINE_ID('c'), name: 'p2', isGuest: false },
+    { userId: LINE_ID('c'), name: '阿美', isGuest: true },
+  ]
+  assert.deepEqual(organizerLeaveMessages([LINE_ID('x'), LINE_ID('y'), LINE_ID('x')], '小明', promoted, 0, '2027-01-03'), [
+    { userId: LINE_ID('x'), title: '週日臨打名單異動', body: '小明 請假 / p2、阿美 補上 / 目前缺 0 人' },
+    { userId: LINE_ID('y'), title: '週日臨打名單異動', body: '小明 請假 / p2、阿美 補上 / 目前缺 0 人' },
+  ])
+  assert.deepEqual(organizerLeaveMessages([LINE_ID('x')], '小明', [], 2, '2026-11-06'), [{ userId: LINE_ID('x'), title: '週五臨打名單異動', body: '小明 請假 / 無人補上 / 目前缺 2 人' }])
+  assert.deepEqual(organizerLeaveMessages([], '小明', promoted, 0, '2027-01-03'), [])
+})
+
 function pushStore() {
   const deleted = []
   const rows = {
@@ -269,11 +290,18 @@ test('pushes to every device of the promoted member and drops expired subscripti
   }
 
   try {
-    const sent = await sendPromotionPushes(supabase, 'vapid', [{ userId: LINE_ID('c'), title: '遞補成功通知', body: '內容' }], '#/activities/7/42', send)
-    assert.equal(sent, 1)
+    const messages = [
+      { userId: LINE_ID('c'), title: '遞補成功通知', body: '內容' },
+      { userId: LINE_ID('d'), title: '名單異動', body: '給主揪' },
+      { userId: LINE_ID('d'), title: '遞補成功通知', body: '主揪也被遞補' },
+    ]
+    const sent = await sendPromotionPushes(supabase, 'vapid', messages, '#/activities/7/42', send)
+    assert.equal(sent, 3)
     assert.deepEqual(calls, [
       { id: 's1', payload: { title: '遞補成功通知', body: '內容', url: '#/activities/7/42' }, vapid: 'vapid' },
       { id: 's2', payload: { title: '遞補成功通知', body: '內容', url: '#/activities/7/42' }, vapid: 'vapid' },
+      { id: 's3', payload: { title: '名單異動', body: '給主揪', url: '#/activities/7/42' }, vapid: 'vapid' },
+      { id: 's3', payload: { title: '遞補成功通知', body: '主揪也被遞補', url: '#/activities/7/42' }, vapid: 'vapid' },
     ])
     assert.deepEqual(deleted, ['s2'])
     assert.equal(await sendPromotionPushes(supabase, 'vapid', [], '#/', send), 0)

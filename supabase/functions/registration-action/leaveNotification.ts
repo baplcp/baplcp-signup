@@ -88,3 +88,11 @@ export function promotionMessages(promoted: PromotedParticipant[], activityDate:
     return { userId, title: `你的朋友${friends}${day}補上囉！`, body: '你報名的群外朋友已補上，記得通知他來打球唷 🏐' }
   })
 }
+
+// 給主揪的名單異動通知：誰請假、誰補上、目前還缺幾人。
+export function organizerLeaveMessages(organizerUserIds: string[], leaverName: string, promoted: PromotedParticipant[], vacancy: number, activityDate: string): PromotionMessage[] {
+  const replacement = promoted.length ? `${promoted.map(participant => participant.name).join('、')} 補上` : '無人補上'
+  const title = `${weekdayLabel(activityDate)}臨打名單異動`
+  const body = `${leaverName} 請假 / ${replacement} / 目前缺 ${vacancy} 人`
+  return [...new Set(organizerUserIds)].map(userId => ({ userId, title, body }))
+}
